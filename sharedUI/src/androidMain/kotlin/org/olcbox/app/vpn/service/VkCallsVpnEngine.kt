@@ -2,9 +2,11 @@ package org.olcbox.app.vpn.service
 
 import android.content.Context
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withTimeoutOrNull
 import org.olcbox.app.data.model.LocationConfig
 import org.olcbox.app.vpn.VkCallsRuntimeConfig
@@ -105,8 +107,13 @@ internal class VkCallsVpnEngine(
             started.reader = outputReader(started.process) { line ->
                 if (!started.stopping.get()) {
                     if (line.contains(VkCallsRuntimeConfig.READY_MARKER)) started.ready.set(true)
-                    val safe = VkCallsRuntimeConfig.sanitizedOutput(line, location, user, password)
-                    if (line.contains("unknown authority", ignoreCase = true) ||
+                    val peerSilent = line.contains("peer did not answer the handshake", ignoreCase = true)
+                    val safe = if (peerSilent) {
+                        "olcRTC server did not answer the authenticated handshake"
+                    } else {
+                        VkCallsRuntimeConfig.sanitizedOutput(line, location, user, password)
+                    }
+                    if (peerSilent || line.contains("unknown authority", ignoreCase = true) ||
                         line.contains("validate config", ignoreCase = true)) started.failure = safe
                     log("$label: " + safe)
                 }
@@ -115,13 +122,19 @@ internal class VkCallsVpnEngine(
                 while (true) {
                     context.ensureActive()
                     checkCurrent(started, token)
-                    check(started.process.isAlive) { started.failure ?: "olcRTC exited before SOCKS5 was ready" }
+                    if (!started.process.isAlive) return@withTimeoutOrNull false
                     if (started.ready.get() && readyProbe()) return@withTimeoutOrNull true
                     delay(150)
                 }
                 @Suppress("UNREACHABLE_CODE") false
-            } ?: false
-            check(ready) { "olcRTC start timed out" }
+            }
+            if (ready == false) {
+                // A child can exit before its reader consumes the last line in the pipe.
+                started.reader?.let { reader -> runInterruptible(Dispatchers.IO) { reader.join(1_000) } }
+                checkCurrent(started, token)
+                error(started.failure ?: "olcRTC exited before SOCKS5 was ready")
+            }
+            check(ready == true) { "olcRTC start timed out" }
             checkCurrent(started, token)
         } catch (error: Throwable) {
             runCatching { stopRun(started) }.exceptionOrNull()?.let(error::addSuppressed)

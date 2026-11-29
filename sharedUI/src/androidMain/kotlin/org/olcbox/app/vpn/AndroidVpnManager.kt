@@ -72,6 +72,7 @@ class AndroidVpnManager(private val context: Context) : VpnManager {
 
     override val logs: StateFlow<List<String>> = OlcboxVpnState.logs
     override val status: StateFlow<VpnStatus> = OlcboxVpnState.status
+    override val waitingForVpnEntry = OlcboxVpnState.waitingForVpnEntry
     override val isConnected: StateFlow<Boolean> = OlcboxVpnState.isConnected
     val connectionMode: StateFlow<AndroidConnectionMode> = _connectionMode.asStateFlow()
     val proxySettings: StateFlow<AndroidSocksProxySettings> = _proxySettings.asStateFlow()

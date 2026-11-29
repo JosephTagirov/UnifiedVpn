@@ -5,6 +5,7 @@ import android.os.Build
 import android.util.Base64
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import org.json.JSONArray
 import org.json.JSONObject
 import org.olcbox.app.data.model.VpnProfileConfig
@@ -31,6 +32,7 @@ import java.util.zip.Inflater
 import kotlin.concurrent.thread
 
 internal interface SocksBackedVpnEngine {
+    val waitingForVpnEntry: Flow<Boolean>? get() = null
     val profileType: String
     val socksHost: String
     val socksPort: Int

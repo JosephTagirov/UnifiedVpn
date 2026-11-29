@@ -1,6 +1,8 @@
 package org.olcbox.app.vpn
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOf
 import org.olcbox.app.data.model.LocationConfig
 import org.olcbox.app.data.model.LocationEntry
 import org.olcbox.app.data.model.VpnProfileConfig
@@ -16,6 +18,7 @@ sealed class VpnStatus {
 }
 
 interface VpnManager {
+    val waitingForVpnEntry: Flow<Boolean> get() = flowOf(false)
     val logs: StateFlow<List<String>>
     val status: StateFlow<VpnStatus>
     val isConnected: StateFlow<Boolean>

@@ -209,6 +209,10 @@ class OlcboxVpnService : VpnService() {
     private var splitTunnelProfiles = AndroidSplitTunnelProfiles()
     private var socksProxy: AuthenticatedSocksProxy? = null
     private var externalEngine: SocksBackedVpnEngine? = null
+        set(value) {
+            field = value
+            OlcboxVpnState.currentEntryMonitor.value = value?.waitingForVpnEntry
+        }
     private var tunSocksBridge: SocksBackedVpnEngine? = null
     private var activeProfileType = VpnProfileConfig.TYPE_OLCRTC
     private var activePingProfile: VpnProfileConfig? = null

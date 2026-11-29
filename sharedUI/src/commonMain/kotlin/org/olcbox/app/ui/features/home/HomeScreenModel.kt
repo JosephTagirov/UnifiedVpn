@@ -67,6 +67,7 @@ class HomeScreenViewModel(
     private var lastSpeedSwitch: TimeMark? = null
     val state get() = _state.asStateFlow()
     val logs get() = vpnManager.logs
+    val waitingForVpnEntry = vpnManager.waitingForVpnEntry
     val supportsAutoSpeed get() = vpnManager.supportsAutoSpeed
 
     init {

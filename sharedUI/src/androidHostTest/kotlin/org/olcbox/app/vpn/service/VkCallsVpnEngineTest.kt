@@ -12,7 +12,9 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -99,7 +101,28 @@ class VkCallsVpnEngineTest {
         }
     }
 
-    private class Fixture : AutoCloseable {
+    @Test fun finalHandshakeFailureIsDrainedRedactedAndRetried() = runTest {
+        val privateDetail = "private-native-detail"
+        Fixture { process, consume ->
+            process.destroy()
+            thread(isDaemon = true) {
+                if (process.exitObserved.await(5, TimeUnit.SECONDS)) {
+                    consume("client: handshake: peer did not answer the handshake: $privateDetail")
+                }
+            }
+        }.use { f ->
+            val failure = assertIs<IllegalStateException>(runCatching { f.engine.start() }.exceptionOrNull())
+            assertEquals("olcRTC server did not answer the authenticated handshake", failure.message)
+            assertEquals(4, f.launches)
+            assertFalse(f.logs.any { privateDetail in it })
+            assertFalse(f.engine.isRunning)
+            assertFalse(f.config.exists())
+        }
+    }
+
+    private class Fixture(
+        val readOutput: ((FakeProcess, (String) -> Unit) -> Thread?)? = null
+    ) : AutoCloseable {
         val directory = Files.createTempDirectory("vk-engine-test").toFile()
         val config = File(directory, "client.json")
         val location = LocationConfig(bypassProvider = "vkcalls", id = "https://vk.ru/call/join/test", key = "ab".repeat(32))
@@ -109,7 +132,8 @@ class VkCallsVpnEngineTest {
         var probe = false
         var args = emptyList<String>()
         var output: (String) -> Unit = {}
-        val engine = VkCallsVpnEngine(location, 19871, "test-user", "test-pass", {},
+        val logs = mutableListOf<String>()
+        val engine = VkCallsVpnEngine(location, 19871, "test-user", "test-pass", logs::add,
             prepareRuntime = { config.createNewFile(); VkCallsRuntimeFiles(File(directory, "native"), directory, config) },
             launchProcess = { command, _ ->
                 args = command
@@ -117,16 +141,23 @@ class VkCallsVpnEngineTest {
                 process = FakeProcess().also { processes.add(it) }
                 process
             },
-            readyProbe = { probe }, outputReader = { _, consume -> output = consume; null })
+            readyProbe = { probe }, outputReader = { _, consume ->
+                output = consume
+                readOutput?.invoke(process, consume)
+            })
         override fun close() { engine.stop(); directory.deleteRecursively() }
     }
 
     private class FakeProcess : Process() {
+        val exitObserved = CountDownLatch(1)
         private var alive = true
         override fun getInputStream() = ByteArrayInputStream(byteArrayOf())
         override fun getErrorStream() = ByteArrayInputStream(byteArrayOf())
         override fun getOutputStream() = ByteArrayOutputStream()
-        override fun isAlive() = alive
+        override fun isAlive(): Boolean {
+            if (!alive) exitObserved.countDown()
+            return alive
+        }
         override fun waitFor(): Int { alive = false; return 0 }
         override fun waitFor(timeout: Long, unit: TimeUnit) = !alive
         override fun exitValue(): Int { check(!alive); return 0 }

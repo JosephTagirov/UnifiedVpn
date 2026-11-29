@@ -1,19 +1,23 @@
 package org.olcbox.app.vpn
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
 internal enum class VpnEntryChoice { PRIMARY, BACKUP }
 
 /** A failed readback makes the actual override unknown even when the preceding write succeeded. */
 internal class EntryRouteAcknowledgement {
-    var entry: VpnEntryChoice? = null
-        private set
+    private val currentEntry = MutableStateFlow<VpnEntryChoice?>(null)
+    val confirmedEntry = currentEntry.asStateFlow()
+    val entry: VpnEntryChoice? get() = currentEntry.value
     var blocked: Boolean = true
         private set
     fun selected(choice: VpnEntryChoice, confirmed: Boolean) {
-        entry = choice.takeIf { confirmed }
+        currentEntry.value = choice.takeIf { confirmed }
         blocked = false
     }
     fun blocked(confirmed: Boolean) {
-        entry = null
+        currentEntry.value = null
         blocked = confirmed
     }
     fun needsSelection(choice: VpnEntryChoice) = entry != choice

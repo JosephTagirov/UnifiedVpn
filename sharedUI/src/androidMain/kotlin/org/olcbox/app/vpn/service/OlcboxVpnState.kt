@@ -1,7 +1,11 @@
 package org.olcbox.app.vpn.service
 
 import android.util.Log
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import org.olcbox.app.data.logging.sanitizeDiagnosticLogLine
@@ -27,6 +31,10 @@ internal data class VpnSessionSnapshot(
 )
 
 object OlcboxVpnState {
+    internal val currentEntryMonitor = MutableStateFlow<Flow<Boolean>?>(null)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    internal val waitingForVpnEntry = currentEntryMonitor.flatMapLatest { it ?: flowOf(false) }
+
     private val _logs = MutableStateFlow<List<String>>(emptyList())
     val logs = _logs.asStateFlow()
 

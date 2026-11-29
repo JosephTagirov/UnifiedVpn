@@ -174,6 +174,7 @@ fun HomeScreen(
             BrandHomeIntro()
             RelayStatus(
                 isActive = state.isVpnConnected,
+                waitingForVpnEntry = viewModel.waitingForVpnEntry.collectAsState(false).value,
                 isLoading = state.isVpnLoading,
                 requiresSetup = requiresSetup,
                 profileCount = locations.size

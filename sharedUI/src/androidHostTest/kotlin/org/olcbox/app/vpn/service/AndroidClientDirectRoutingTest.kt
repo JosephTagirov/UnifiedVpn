@@ -1,5 +1,11 @@
 package org.olcbox.app.vpn.service
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -13,6 +19,33 @@ import org.olcbox.app.vpn.XraySocksSettings
 import kotlin.test.*
 
 class AndroidClientDirectRoutingTest {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun retiredEntryMonitorCannotChangeTheCurrentProfileWarning() = runTest {
+        val original = OlcboxVpnState.currentEntryMonitor.value
+        try {
+            val previous = MutableStateFlow(true)
+            val current = MutableStateFlow(false)
+            val values = mutableListOf<Boolean>()
+            OlcboxVpnState.currentEntryMonitor.value = previous
+            backgroundScope.launch { OlcboxVpnState.waitingForVpnEntry.toList(values) }
+            runCurrent()
+            OlcboxVpnState.currentEntryMonitor.value = current
+            runCurrent()
+            previous.value = false
+            runCurrent()
+            previous.value = true
+            runCurrent()
+            assertEquals(listOf(true, false), values)
+            current.value = true
+            runCurrent()
+            OlcboxVpnState.currentEntryMonitor.value = null
+            runCurrent()
+            assertEquals(listOf(true, false, true, false), values)
+        } finally {
+            OlcboxVpnState.currentEntryMonitor.value = original
+        }
+    }
+
     private val main = XraySocksSettings(port = 13080, username = "main-user", password = "main-password")
     private val primary = XraySocksSettings(port = 13081, username = "primary-user", password = "primary-password")
     private val backup = XraySocksSettings(port = 13082, username = "backup-user", password = "backup-password")

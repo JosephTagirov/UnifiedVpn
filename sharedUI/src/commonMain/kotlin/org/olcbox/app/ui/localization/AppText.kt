@@ -157,6 +157,8 @@ private val russianExactText = mapOf(
     "Add your first profile" to "Добавь первый профиль",
     "Use a link, QR or file" to "По ссылке, QR или из файла",
     "Ready to connect" to "Готово к подключению",
+    "Waiting for a VPN entry" to "Ожидание доступного VPN-входа",
+    "Direct routing is available for selected services" to "Для выбранных сервисов доступно прямое подключение",
     "Choose a profile below" to "Выбери профиль ниже",
     "The channel is starting" to "Запускаем соединение",
     "Your connection is protected" to "Соединение защищено",

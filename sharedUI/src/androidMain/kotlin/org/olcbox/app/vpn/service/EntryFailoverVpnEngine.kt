@@ -15,6 +15,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -56,6 +57,8 @@ internal class EntryFailoverVpnEngine(
     override val socksHost = "127.0.0.1"
     override val usesEntryFailover = true
     override val usesClientDirectRouting: Boolean = directRoutingEnabled
+    private val route = EntryRouteAcknowledgement()
+    override val waitingForVpnEntry = if (directRoutingEnabled) route.confirmedEntry.map { it == null } else null
     override val isRunning: Boolean
         get() = !stopped && frontProcess?.isAlive == true && monitorJob?.isActive == true && canConnect(socksHost, socksPort)
 
@@ -94,6 +97,7 @@ internal class EntryFailoverVpnEngine(
 
     override suspend fun start() = withContext(Dispatchers.IO) {
         stop()
+        route.blocked(true)
         require(mainSocks.username.isNotBlank() && mainSocks.password.isNotBlank()) { "Entry failover requires private SOCKS credentials" }
         val token = epoch.incrementAndGet()
         stopped = false
@@ -195,7 +199,6 @@ internal class EntryFailoverVpnEngine(
 
     private suspend fun monitor(token: Long, ready: CompletableDeferred<Unit>) {
         val policy = EntryFailoverPolicy(SystemClock.elapsedRealtime())
-        val route = EntryRouteAcknowledgement()
         var bothFailed = 0
         var reportedOffline = false
         while (currentCoroutineContext().isActive) {

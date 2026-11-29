@@ -7,6 +7,22 @@ import kotlin.test.assertTrue
 import kotlin.test.assertFalse
 
 class EntryFailoverPolicyTest {
+    @Test fun displayedVpnEntryFollowsConfirmedRouteChanges() {
+        val route = EntryRouteAcknowledgement()
+        val displayed = route.confirmedEntry
+        assertNull(displayed.value)
+        route.selected(VpnEntryChoice.PRIMARY, true)
+        assertEquals(VpnEntryChoice.PRIMARY, displayed.value)
+
+        // The monitor invokes blocked after consecutive failed health rounds.
+        route.blocked(true)
+        assertNull(displayed.value)
+        route.selected(VpnEntryChoice.BACKUP, false)
+        assertNull(displayed.value)
+        route.selected(VpnEntryChoice.BACKUP, true)
+        assertEquals(VpnEntryChoice.BACKUP, displayed.value)
+    }
+
     @Test fun startupUsesAWorkingBackupWithoutWaitingForAnotherFailedPrimaryProbe() {
         val policy = EntryFailoverPolicy(0)
         assertEquals(VpnEntryChoice.BACKUP, policy.observe(false, true, 6_000))
