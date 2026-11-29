@@ -1,0 +1,46 @@
+name: Verify Windows portable asset on the Android release
+on:
+  push:
+    branches: [maintenance/android-2026112901-downloads]
+    paths: ['.github/workflows/verify-android-2026112901-downloads.yml']
+permissions:
+  contents: write
+jobs:
+  portable:
+    if: github.repository == 'JosephTagirov/UnifiedVpn' && github.ref == 'refs/heads/maintenance/android-2026112901-downloads'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_TAG: v0.1.16
+      TARGET_TAG: v0.1.16-android
+      TARGET_RELEASE_ID: '462153074'
+      FAILED_UPLOAD_ID: '807528723'
+      ZIP: UnifiedVPN-0.1.16-build.2026112201-windows-amd64-portable-manual.zip
+      SHA: 7c9b050eba591eba79422423ae1eedad936271e57f94d10267984c72d91ed7ec
+    steps:
+      - name: Restore the verified portable download
+        shell: bash
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/releases"
+          release="$(gh api "$endpoint/tags/$TARGET_TAG")"
+          test "$(jq -r .id <<<"$release")" = "$TARGET_RELEASE_ID"
+          test "$(jq -r .draft <<<"$release")" = false
+          assets() { gh api "$endpoint/$TARGET_RELEASE_ID/assets?per_page=100"; }
+          selected() { jq -c --arg name "$ZIP" '[.[] | select(.name == $name)]' ; }
+          verified() { jq -e --arg digest "sha256:$SHA" 'length == 1 and .[0].state == "uploaded" and .[0].digest == $digest' >/dev/null; }
+          before="$(assets | selected)"
+          if verified <<<"$before"; then exit 0; fi
+          jq -e --arg id "$FAILED_UPLOAD_ID" 'length == 0 or (length == 1 and (.[0].id|tostring) == $id and .[0].state == "starter" and .[0].digest == null)' <<<"$before" >/dev/null
+          gh release download "$SOURCE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$ZIP" --dir "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP"
+          echo "$SHA  $ZIP" | sha256sum -c -
+          now="$(assets | selected)"
+          if verified <<<"$now"; then exit 0; fi
+          test "$now" = "$before"
+          if jq -e 'length == 1' <<<"$now" >/dev/null; then
+            gh api --method DELETE "$endpoint/assets/$FAILED_UPLOAD_ID"
+          fi
+          gh release upload "$TARGET_TAG" "$ZIP" --repo "$GITHUB_REPOSITORY"
+          assets | selected | verified
