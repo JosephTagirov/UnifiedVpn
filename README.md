@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/tag/v0.1.16">v0.1.16 · build 2026112201</a> &nbsp; / &nbsp;
+  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/tag/v0.1.16-android">Android 0.1.16 · build 2026112901</a> · <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/tag/v0.1.16">Windows 0.1.16 · build 2026112201</a> &nbsp; / &nbsp;
   Alpha &nbsp; / &nbsp;
   <a href="LICENSE">MIT License</a>
 </p>
@@ -30,19 +30,19 @@
 ## Скачать приложение
 
 <p align="center">
-  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.16/UnifiedVPN-0.1.16-build.2026112201-android-universal.apk"><img src="docs/assets/download-android.svg" alt="Скачать UnifiedVPN для Android — APK, Android 6 и новее" width="300" height="84"></a>
+  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.16-android/UnifiedVPN-0.1.16-build.2026112901-android-universal.apk"><img src="docs/assets/download-android.svg" alt="Скачать UnifiedVPN для Android — APK, Android 6 и новее" width="300" height="84"></a>
   <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.16/UnifiedVPN-0.1.16-build.2026112201-windows-amd64-installer.exe"><img src="docs/assets/download-windows.svg" alt="Скачать UnifiedVPN для Windows — установщик EXE, x64" width="300" height="84"></a>
 </p>
 
 | Android 6+ | Windows x64 |
 | :--- | :--- |
-| [**Скачать APK**](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.16/UnifiedVPN-0.1.16-build.2026112201-android-universal.apk) | [**Скачать установщик EXE**](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.16/UnifiedVPN-0.1.16-build.2026112201-windows-amd64-installer.exe) |
+| [**Скачать APK**](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.16-android/UnifiedVPN-0.1.16-build.2026112901-android-universal.apk) | [**Скачать установщик EXE**](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.16/UnifiedVPN-0.1.16-build.2026112201-windows-amd64-installer.exe) |
 | Откройте APK на телефоне. При обновлении устанавливайте поверх прежней версии, без удаления приложения. | Запустите установщик для обновления установленной копии с сохранением настроек. Открытая переносная копия в другой папке не мешает обновлению. [Portable ZIP](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.16/UnifiedVPN-0.1.16-build.2026112201-windows-amd64-portable-manual.zip) можно распаковать в отдельную папку. |
 
 <p align="center">
-  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/tag/v0.1.16">Что нового и ограничения</a> ·
+  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/tag/v0.1.16-android">Android — что нового и ограничения</a> ·
   <a href="https://github.com/JosephTagirov/UnifiedVpn/releases">Все версии</a> ·
-  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.16/verification-build-2026112201.json">Контрольные суммы SHA-256</a>
+  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.16/verification-build-2026112201.json">SHA-256 Windows</a> · <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/tag/v0.1.16-android">SHA-256 Android</a>
 </p>
 
 > **Альфа-версия.** Скорость и доступность зависят от сети. Проверка Яндекса в OpenFlux пока нестабильна.
@@ -120,17 +120,17 @@
 
 **UnifiedVPN** is an Android-first VPN client with **olcRTC, VLESS, AmneziaWG and experimental OpenFlux** profiles. Import a subscription or a configuration and manage your connections from one interface.
 
-**Current release [v0.1.16 · build 2026112201](https://github.com/JosephTagirov/UnifiedVpn/releases/tag/v0.1.16).**
+**Current releases** · [Android 0.1.16 · build 2026112901](https://github.com/JosephTagirov/UnifiedVpn/releases/tag/v0.1.16-android) · [Windows 0.1.16 · build 2026112201](https://github.com/JosephTagirov/UnifiedVpn/releases/tag/v0.1.16)
 
-- Install the APK over the existing app on Android 6 or later. [Android APK](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.16/UnifiedVPN-0.1.16-build.2026112201-android-universal.apk)
+- Install the APK over the existing app on Android 6 or later. [Android APK](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.16-android/UnifiedVPN-0.1.16-build.2026112901-android-universal.apk)
 - The x64 installer upgrades the installed copy and preserves settings. A running portable copy in another folder does not block setup. [Windows installer](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.16/UnifiedVPN-0.1.16-build.2026112201-windows-amd64-installer.exe) · [Portable ZIP](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.16/UnifiedVPN-0.1.16-build.2026112201-windows-amd64-portable-manual.zip)
-- [SHA-256 checksums](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.16/verification-build-2026112201.json)
+- [Android SHA-256](https://github.com/JosephTagirov/UnifiedVpn/releases/tag/v0.1.16-android) · [Windows SHA-256](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.16/verification-build-2026112201.json)
 
 To get started, install the app, use **+** to import your subscription or profile, select a profile and connect. A configuration from your administrator or your own server is required.
 
 Android includes a system-apps view in split tunneling. Windows TUN supports VLESS and AmneziaWG profiles with multiple entry addresses.
 
-Subscription refresh preserves the order and selection of profiles that are still in the feed. Android checks for scheduled updates in the background. The optional speed-based mode compares download throughput on Android and in Windows proxy modes. If the ad filter cannot start, the client tries the same VPN profile and shows a warning. [Release notes](https://github.com/JosephTagirov/UnifiedVpn/releases/tag/v0.1.16)
+Subscription refresh preserves the order and selection of profiles that are still in the feed. Android checks for scheduled updates in the background. The optional speed-based mode compares download throughput on Android and in Windows proxy modes. If the ad filter cannot start, the client tries the same VPN profile and shows a warning. [Android release notes](https://github.com/JosephTagirov/UnifiedVpn/releases/tag/v0.1.16-android) · [Windows release notes](https://github.com/JosephTagirov/UnifiedVpn/releases/tag/v0.1.16)
 
 On iPhone, open the VK Calls profile from the account portal in Ghostlane. [Ghostlane on the App Store](https://apps.apple.com/ru/app/ghostlane/id6795355210)
 
