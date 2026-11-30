@@ -130,10 +130,7 @@ class VpnProfileChooserActivity : ComponentActivity() {
             return
         }
 
-        window.addFlags(
-            WindowManager.LayoutParams.FLAG_SECURE or
-                WindowManager.LayoutParams.FLAG_DIM_BEHIND
-        )
+        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         window.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
         window.decorView.filterTouchesWhenObscured = true
         window.attributes = window.attributes.apply {

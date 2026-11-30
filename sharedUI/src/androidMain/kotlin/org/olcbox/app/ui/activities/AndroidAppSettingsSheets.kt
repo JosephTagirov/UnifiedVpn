@@ -651,8 +651,8 @@ private fun SplitTunnelingSettingsContent(
         modifier = Modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp)
-            .padding(bottom = 32.dp)
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 20.dp)
     ) {
         SettingsDetailHeader(
             title = "Split Tunneling",
@@ -660,9 +660,9 @@ private fun SplitTunnelingSettingsContent(
             onBack = onBack
         )
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(12.dp))
 
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             AndroidSplitTunnelProfile.entries.forEachIndexed { index, item ->
                 SegmentedButton(
                     shape = SegmentedButtonDefaults.itemShape(
@@ -675,7 +675,8 @@ private fun SplitTunnelingSettingsContent(
                     label = {
                         Text(
                             text = item.title(),
-                            maxLines = 2,
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 3,
                             textAlign = TextAlign.Center,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -684,7 +685,7 @@ private fun SplitTunnelingSettingsContent(
             }
         }
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(12.dp))
 
         SplitTunnelStatusCard(
             settings = settings,
@@ -692,13 +693,13 @@ private fun SplitTunnelingSettingsContent(
             isConnectionActive = isConnectionActive
         )
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(12.dp))
 
         SettingsSectionLabel("Routing Behavior")
 
         Spacer(Modifier.height(8.dp))
 
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             AndroidSplitTunnelMode.entries.forEach { mode ->
                 SplitTunnelModeOption(
                     mode = mode,
@@ -710,7 +711,7 @@ private fun SplitTunnelingSettingsContent(
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
 
         when (settings.mode) {
             AndroidSplitTunnelMode.AllApps -> SplitTunnelNoListCard()
@@ -835,9 +836,9 @@ private fun SplitTunnelingAppListContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .fillMaxHeight(0.92f)
-            .padding(horizontal = 24.dp)
-            .padding(top = 16.dp, bottom = 12.dp)
+            .fillMaxHeight()
+            .padding(horizontal = 16.dp)
+            .padding(top = 8.dp, bottom = 8.dp)
     ) {
         SettingsDetailHeader(
             title = list.title(),
@@ -849,7 +850,7 @@ private fun SplitTunnelingAppListContent(
             onBack = onBack
         )
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
 
         OutlinedTextField(
             value = query,
@@ -941,7 +942,7 @@ private fun SplitTunnelingAppListContent(
                 modifier = Modifier.weight(1f),
                 state = listScrollState,
                 contentPadding = PaddingValues(bottom = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 items(
                     items = filteredApps,
@@ -1953,7 +1954,7 @@ private fun SplitTunnelRoutingOption(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(74.dp)
+            .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(18.dp))
             .clickable(enabled = enabled, onClick = onClick),
         shape = RoundedCornerShape(18.dp),
@@ -1961,11 +1962,11 @@ private fun SplitTunnelRoutingOption(
         border = BorderStroke(1.dp, borderColor)
     ) {
         Row(
-            modifier = Modifier.padding(start = 16.dp, end = 10.dp),
+            modifier = Modifier.padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                modifier = Modifier.size(38.dp),
+                modifier = Modifier.size(32.dp),
                 shape = CircleShape,
                 color = if (selected) {
                     MaterialTheme.colorScheme.primary
@@ -1985,7 +1986,7 @@ private fun SplitTunnelRoutingOption(
                 )
             }
 
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(10.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -1993,14 +1994,14 @@ private fun SplitTunnelRoutingOption(
                     color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = subtitle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -2132,11 +2133,11 @@ private fun SplitTunnelStatusCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                modifier = Modifier.size(42.dp),
+                modifier = Modifier.size(34.dp),
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -2144,7 +2145,7 @@ private fun SplitTunnelStatusCard(
                 Icon(
                     imageVector = settings.mode.icon(),
                     contentDescription = null,
-                    modifier = Modifier.padding(10.dp)
+                    modifier = Modifier.padding(8.dp)
                 )
             }
 
@@ -2608,7 +2609,7 @@ private fun SplitTunnelAppRow(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(76.dp)
+            .heightIn(min = 60.dp)
             .clip(RoundedCornerShape(18.dp))
             .clickable(enabled = enabled, onClick = onClick),
         shape = RoundedCornerShape(18.dp),
@@ -2616,11 +2617,11 @@ private fun SplitTunnelAppRow(
         border = BorderStroke(1.dp, borderColor)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                modifier = Modifier.size(42.dp),
+                modifier = Modifier.size(36.dp),
                 shape = CircleShape,
                 color = iconContainerColor,
                 contentColor = iconContentColor
@@ -2630,7 +2631,7 @@ private fun SplitTunnelAppRow(
                         Image(
                             bitmap = iconBitmap,
                             contentDescription = null,
-                            modifier = Modifier.size(30.dp),
+                            modifier = Modifier.size(26.dp),
                             contentScale = ContentScale.Fit
                         )
                     } else {

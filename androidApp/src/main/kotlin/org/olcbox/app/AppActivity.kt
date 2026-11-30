@@ -8,7 +8,6 @@ import org.olcbox.app.data.share.SelectionImportLink
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -58,7 +57,6 @@ class AppActivity : ComponentActivity() {
         if(BuildConfig.OWNER_EDITION)ownerPreferences.edit().putBoolean("enabled",true).apply()
         System.setProperty("unifiedvpn.ownerCabinet",ownerPreferences.getBoolean("enabled",false).toString())
         importLink=SelectionImportLink.parse(intent?.dataString)
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
 
         // Request notification permission for Android 13+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

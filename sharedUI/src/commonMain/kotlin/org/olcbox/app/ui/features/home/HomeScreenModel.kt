@@ -28,6 +28,7 @@ import org.olcbox.app.data.model.VpnProfileConfig
 import org.olcbox.app.data.logging.sanitizeDiagnosticLogLine
 import org.olcbox.app.data.repository.LocationImportResult
 import org.olcbox.app.data.repository.LocationsRepository
+import org.olcbox.app.data.repository.SubscriptionFetchProxy
 import org.olcbox.app.data.share.FriendAccessPackageCodec
 import org.olcbox.app.ui.features.locations.LocationItem
 import org.olcbox.app.vpn.AutoProfileSpeed
@@ -88,6 +89,7 @@ class HomeScreenViewModel(
 
         viewModelScope.launch {
             vpnManager.status.collect { status ->
+                if (status == VpnStatus.Connected) subscriptionRefreshWake.tryEmit(Unit)
                 _state.update {
                     val current = it.copy(connectionError = (status as? VpnStatus.Error)?.message?.let(::sanitizeDiagnosticLogLine))
                     when (status) {
@@ -539,16 +541,23 @@ class HomeScreenViewModel(
                     val requestedCount = locationsRepository.getAllLocations()
                         .mapNotNull { it.subscriptionUrl?.trim()?.takeIf(String::isNotBlank) }
                         .filter { subscriptionUrl == null || it == subscriptionUrl }.toSet().size
-                    updatedCount = if (subscriptionUrl == null) {
-                        locationsRepository.refreshSubscriptions(vpnManager.subscriptionFetchProxy())
-                    } else {
-                        locationsRepository.refreshSubscription(subscriptionUrl, vpnManager.subscriptionFetchProxy())
+                    var usedVpn = false
+                    val result = if (requestedCount == 0) 0 else withSubscriptionRefreshProxy { proxy ->
+                        usedVpn = proxy != null
+                        if (subscriptionUrl == null) {
+                            locationsRepository.refreshSubscriptions(proxy)
+                        } else {
+                            locationsRepository.refreshSubscription(subscriptionUrl, proxy)
+                        }
                     }
+                    updatedCount = result ?: 0
                     loadCurrentConfigNow()
                     val activeWasRemoved = updatedCount > 0 && applySubscriptionProfileChange(before)
                     val failed = updatedCount < requestedCount
                     val message = when {
                         requestedCount == 0 -> "No subscriptions to update"
+                        result == null -> "Wait for the VPN to connect, then try updating again."
+                        updatedCount == 0 && usedVpn -> "Could not update subscriptions through the VPN. Saved profiles were kept."
                         updatedCount == 0 -> "Could not update subscriptions. Saved profiles were kept."
                         activeWasRemoved -> SUBSCRIPTION_REMOVED_ACTIVE_PROFILE
                         failed -> "Subscriptions updated: $updatedCount. Some subscriptions could not be refreshed."
@@ -595,14 +604,29 @@ class HomeScreenViewModel(
         subscriptionRefreshWake.tryEmit(Unit)
     }
 
+    private suspend fun withSubscriptionRefreshProxy(
+        refresh: suspend (SubscriptionFetchProxy?) -> Int
+    ): Int? {
+        val status = vpnManager.status.value
+        return when (status) {
+            VpnStatus.Disconnected, is VpnStatus.Error -> refresh(null)
+            VpnStatus.Connected -> vpnManager.subscriptionFetchProxy()?.let { refresh(it) }
+            VpnStatus.Connecting, VpnStatus.Reconnecting -> {
+                val ready = withTimeoutOrNull(SUBSCRIPTION_VPN_READY_WAIT_MS) {
+                    vpnManager.status.first { it != VpnStatus.Connecting && it != VpnStatus.Reconnecting }
+                }
+                if (ready == VpnStatus.Connected) vpnManager.subscriptionFetchProxy()?.let { refresh(it) } else null
+            }
+            VpnStatus.Stopping -> null
+        }
+    }
+
     private suspend fun refreshDueSubscriptionsIfNeeded() {
       subscriptionRefreshMutex.withLock {
         val before = locationsRepository.getActiveLocation()
-        val updatedCount = withContext(subscriptionRefreshDispatcher) {
-            locationsRepository.refreshDueSubscriptions(
-                subscriptionProxy = vpnManager.subscriptionFetchProxy()
-            )
-        }
+        val updatedCount = withSubscriptionRefreshProxy { proxy ->
+            withContext(subscriptionRefreshDispatcher) { locationsRepository.refreshDueSubscriptions(proxy) }
+        } ?: return@withLock
         if (updatedCount > 0) {
             loadCurrentConfigNow()
             if (applySubscriptionProfileChange(before)) {
@@ -661,6 +685,7 @@ internal fun subscriptionRefreshChangesActiveProfile(before: LocationEntry?, aft
 }
 
 private const val MIN_SUBSCRIPTION_REFRESH_WAIT_MS = 1_000L
+private const val SUBSCRIPTION_VPN_READY_WAIT_MS = 20_000L
 private const val IDLE_SUBSCRIPTION_REFRESH_WAIT_MS = 24L * 60L * 60L * 1_000L
 private const val SUBSCRIPTION_REMOVED_ACTIVE_PROFILE = "Subscription removed the selected profile. Choose a profile to connect."
 

@@ -17,6 +17,7 @@ import org.olcbox.app.data.model.OpenFluxProfileConfig
 import org.olcbox.app.data.model.SubscriptionMetadata
 import org.olcbox.app.data.model.VpnProfileConfig
 import org.olcbox.app.data.model.isTransportSupportedOnCurrentPlatform
+import org.olcbox.app.data.repository.SubscriptionFetchProxy
 import org.olcbox.app.data.share.ConfigShareService
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -49,6 +50,77 @@ class LocationsRepositoryImplTest {
         val failure = repository.importTextDetailed("https://ru-kvn.example.test/sub") as org.olcbox.app.data.repository.LocationImportResult.Failure
         assertEquals(org.olcbox.app.data.repository.LocationImportFailureKind.Tls, failure.kind)
         assertEquals(original, source.stored)
+    }
+
+    @Test
+    fun savedSubscriptionRetriesThroughTheSameSocksWithDeviceIdentityWhenDirectAccessIsBlocked() = runTest {
+        val url = "https://example.test/sub"
+        val source = FakeLocationsDataSource()
+        val proxy = SubscriptionFetchProxy("127.0.0.1", 1080, "test-user", "test-password")
+        var directRequests = 0
+        val replies = mutableListOf("host unreachable", "timed out")
+        val proxiedIdentities = mutableListOf<String?>()
+        val repository = LocationsRepositoryImpl(
+            source,
+            HttpClient(MockEngine {
+                directRequests++
+                check(directRequests == 1) { "The network allowlist blocks the subscription host" }
+                respond("vless://user@example.test:443#Saved")
+            }),
+            deviceIdentityProvider = StaticIdentityProvider("test-hwid"),
+            subscriptionHttpClientFactory = { selectedProxy, insecure ->
+                assertEquals(proxy, selectedProxy)
+                assertFalse(insecure)
+                HttpClient(MockEngine { request ->
+                    assertEquals(url, request.url.toString())
+                    proxiedIdentities += request.headers["x-hwid"]
+                    if (replies.isNotEmpty()) error(replies.removeAt(0))
+                    respond("vless://user@example.test:443#Updated")
+                })
+            }
+        )
+        assertTrue(repository.importText(url))
+        val activeId = assertNotNull(source.stored).activeLocationId
+
+        assertEquals(1, repository.refreshSubscription(url, proxy))
+        assertEquals(1, directRequests)
+        assertEquals(listOf<String?>("test-hwid", "test-hwid", "test-hwid"), proxiedIdentities)
+        assertEquals(activeId, assertNotNull(source.stored).activeLocationId)
+        assertEquals("Updated", assertNotNull(source.stored).locations.single().displayName())
+    }
+
+    @Test
+    fun exhaustedSocksRefreshKeepsSavedProfilesAndDoesNotTryWithoutTheTunnel() = runTest {
+        val url = "https://example.test/sub"
+        val source = FakeLocationsDataSource()
+        val proxy = SubscriptionFetchProxy("127.0.0.1", 1080)
+        var directRequests = 0
+        var proxiedRequests = 0
+        val repository = LocationsRepositoryImpl(
+            source,
+            HttpClient(MockEngine {
+                directRequests++
+                respond("vless://user@example.test:443#Saved")
+            }),
+            deviceIdentityProvider = StaticIdentityProvider("test-hwid"),
+            subscriptionHttpClientFactory = { selectedProxy, _ ->
+                assertEquals(proxy, selectedProxy)
+                HttpClient(MockEngine {
+                    proxiedRequests++
+                    error("SOCKS: host unreachable")
+                })
+            }
+        )
+        assertTrue(repository.importText(url))
+        val original = assertNotNull(source.stored)
+
+        assertEquals(0, repository.refreshSubscriptions(proxy))
+        assertEquals(1, directRequests)
+        assertEquals(3, proxiedRequests)
+        val saved = assertNotNull(source.stored)
+        assertEquals(original.activeLocationId, saved.activeLocationId)
+        assertEquals(original.locations.single().profile, saved.locations.single().profile)
+        assertEquals(url, saved.locations.single().subscriptionUrl)
     }
 
     @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)

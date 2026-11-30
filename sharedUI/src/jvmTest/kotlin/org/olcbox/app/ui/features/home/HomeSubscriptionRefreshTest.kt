@@ -104,7 +104,8 @@ class HomeSubscriptionRefreshTest {
             assertEquals(1, f.repository.getAllLocations().size)
             assertEquals(0, f.vpn.startCalls)
             assertTrue(f.home.state.value.subscriptionRefreshFailed)
-            assertEquals("Could not update subscriptions. Saved profiles were kept.", f.home.state.value.subscriptionRefreshMessage)
+            assertEquals("Could not update subscriptions through the VPN. Saved profiles were kept.",
+                f.home.state.value.subscriptionRefreshMessage)
             assertFalse(f.home.state.value.isRefreshingSubscriptions)
         }
     }
@@ -144,6 +145,40 @@ class HomeSubscriptionRefreshTest {
         }
     }
 
+    @Test fun refreshStartedDuringRecoveryWaitsForTheNewSocksEndpoint() = runTest {
+        withHome { f ->
+            f.vpn.status.value = VpnStatus.Reconnecting
+            f.home.refreshSubscriptions()
+            runCurrent()
+            assertEquals(0, f.refreshCalls)
+            assertTrue(f.home.state.value.isRefreshingSubscriptions)
+
+            val recoveredProxy = SubscriptionFetchProxy("127.0.0.1", 2080)
+            f.vpn.proxy = recoveredProxy
+            f.vpn.status.value = VpnStatus.Connected
+            runCurrent()
+
+            assertEquals(1, f.refreshCalls)
+            assertEquals(recoveredProxy, f.lastRefreshProxy)
+            assertFalse(f.home.state.value.isRefreshingSubscriptions)
+        }
+    }
+
+    @Test fun failedRecoveryDoesNotRefreshDirectly() = runTest {
+        withHome { f ->
+            f.vpn.status.value = VpnStatus.Reconnecting
+            f.home.refreshSubscriptions()
+            runCurrent()
+            f.vpn.status.value = VpnStatus.Error("Connect failed")
+            runCurrent()
+
+            assertEquals(0, f.refreshCalls)
+            assertFalse(f.home.state.value.isRefreshingSubscriptions)
+            assertEquals("Wait for the VPN to connect, then try updating again.",
+                f.home.state.value.subscriptionRefreshMessage)
+        }
+    }
+
     @Test fun scheduledRefreshAlsoAppliesChangedActiveConfig() = runTest {
         withHome { f ->
             f.dueRefresh = {
@@ -179,6 +214,7 @@ class HomeSubscriptionRefreshTest {
         fixture.repository = object : LocationsRepository by base {
             override suspend fun refreshSubscriptions(subscriptionProxy: SubscriptionFetchProxy?): Int {
                 fixture.refreshCalls++
+                fixture.lastRefreshProxy = subscriptionProxy
                 return fixture.refresh()
             }
             override suspend fun refreshDueSubscriptions(subscriptionProxy: SubscriptionFetchProxy?): Int {
@@ -207,6 +243,7 @@ class HomeSubscriptionRefreshTest {
         var refresh: suspend () -> Int = { 1 }
         var dueRefresh: (suspend () -> Int)? = null
         var refreshCalls = 0
+        var lastRefreshProxy: SubscriptionFetchProxy? = null
     }
 
     private fun profile(id: String, key: String = "a") = LocationEntry.from(id,
@@ -225,11 +262,13 @@ class HomeSubscriptionRefreshTest {
         override val isConnected = MutableStateFlow(true)
         var startCalls = 0
         var stopCalls = 0
+        var proxy = SubscriptionFetchProxy("127.0.0.1", 1080)
         override fun needsPermission() = false
         override fun startVpn() { startCalls++ }
         override fun stopVpn() { stopCalls++; status.value = VpnStatus.Disconnected; isConnected.value = false }
         override suspend fun ping(locationConfig: LocationConfig, profile: VpnProfileConfig): Long? = null
         override suspend fun checkConnection(locationConfig: LocationConfig): Long? = null
+        override fun subscriptionFetchProxy() = proxy.takeIf { status.value == VpnStatus.Connected }
     }
 
     private object NoImporter : ConfigImporter {

@@ -8,6 +8,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.Url
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -74,6 +75,9 @@ class LocationsRepositoryImpl(
         { proxy, allowInsecureRequests ->
             createProxyHttpClient(
                 subscriptionProxy = proxy,
+                connectTimeoutMs = if (proxy == null) 3_000 else 8_000,
+                requestTimeoutMs = if (proxy == null) 8_000 else 15_000,
+                socketTimeoutMs = if (proxy == null) 8_000 else 15_000,
                 allowInsecureRequests = allowInsecureRequests
             )
         }
@@ -579,7 +583,8 @@ class LocationsRepositoryImpl(
                 text = text,
                 fallbackSubscriptionInterval = fallbackSubscriptionInterval,
                 subscriptionProxy = subscriptionProxy,
-                allowInsecureRequests = allowInsecureRequests
+                allowInsecureRequests = allowInsecureRequests,
+                retryThroughProxy = subscriptionProxy != null
             )
         ) {
             is ResolvedImportResult.Success -> result.value
@@ -591,7 +596,8 @@ class LocationsRepositoryImpl(
         text: String,
         fallbackSubscriptionInterval: Long? = null,
         subscriptionProxy: SubscriptionFetchProxy? = null,
-        allowInsecureRequests: Boolean = false
+        allowInsecureRequests: Boolean = false,
+        retryThroughProxy: Boolean = false
     ): ResolvedImportResult {
         val input = (org.olcbox.app.data.share.SelectionImportLink.parse(text) ?: text).normalizedImportText()
         if (input.isBlank()) {
@@ -618,22 +624,28 @@ class LocationsRepositoryImpl(
                 "Enable Allow insecure requests to import an HTTP subscription"
             )
         }
-        var sourceResult = resolveImportSourceDetailed(
-            text = input,
-            requestMode = SubscriptionRequestMode.Identity,
-            subscriptionProxy = subscriptionProxy,
-            allowInsecureRequests = allowInsecureRequests
-        )
+        suspend fun fetch(mode: SubscriptionRequestMode): ImportSourceResult {
+            var result = resolveImportSourceDetailed(input, mode, subscriptionProxy, allowInsecureRequests)
+            if (retryThroughProxy) {
+                for (retryDelayMs in PROXY_REFRESH_RETRY_DELAYS_MS) {
+                    if (result !is ImportSourceResult.Failure || !result.kind.isTransportFailure()) break
+                    delay(retryDelayMs)
+                    result = resolveImportSourceDetailed(input, mode, subscriptionProxy, allowInsecureRequests)
+                }
+            }
+            return result
+        }
+
+        var sourceResult = fetch(SubscriptionRequestMode.Identity)
         var source = (sourceResult as? ImportSourceResult.Success)?.value
         var lastFailure = sourceResult as? ImportSourceResult.Failure
 
         if (source == null && input.isHttpUrl()) {
-            sourceResult = resolveImportSourceDetailed(
-                text = input,
-                requestMode = SubscriptionRequestMode.Compatibility,
-                subscriptionProxy = subscriptionProxy,
-                allowInsecureRequests = allowInsecureRequests
-            )
+            // Changing the headers cannot help if the SOCKS exit cannot reach this host.
+            if (retryThroughProxy && lastFailure?.kind?.isTransportFailure() == true) {
+                return lastFailure.toResolvedFailure()
+            }
+            sourceResult = fetch(SubscriptionRequestMode.Compatibility)
             source = (sourceResult as? ImportSourceResult.Success)?.value
             lastFailure = sourceResult as? ImportSourceResult.Failure ?: lastFailure
         }
@@ -648,14 +660,7 @@ class LocationsRepositoryImpl(
 
         var parsed = parseImportSource(source, fallbackSubscriptionInterval)
         if (parsed == null && input.isHttpUrl() && source.requestMode != SubscriptionRequestMode.Compatibility) {
-            when (
-                val fallbackSource = resolveImportSourceDetailed(
-                    text = input,
-                    requestMode = SubscriptionRequestMode.Compatibility,
-                    subscriptionProxy = subscriptionProxy,
-                    allowInsecureRequests = allowInsecureRequests
-                )
-            ) {
+            when (val fallbackSource = fetch(SubscriptionRequestMode.Compatibility)) {
                 is ImportSourceResult.Success -> {
                     source = fallbackSource.value
                     parsed = parseImportSource(source, fallbackSubscriptionInterval)
@@ -871,6 +876,9 @@ class LocationsRepositoryImpl(
     private fun ImportSourceResult.Failure.toResolvedFailure(): ResolvedImportResult.Failure {
         return ResolvedImportResult.Failure(kind, message)
     }
+
+    private fun LocationImportFailureKind.isTransportFailure(): Boolean =
+        this == LocationImportFailureKind.Network || this == LocationImportFailureKind.Timeout
 
     private fun Throwable.toDownloadFailure(): DownloadSubscriptionResult.Failure {
         val diagnostic = generateSequence(this) { it.cause }
@@ -1974,6 +1982,7 @@ class LocationsRepositoryImpl(
     private companion object {
         const val OLCRTC_URI_PREFIX = "olcrtc://"
         const val UTF8_BOM = "\uFEFF"
+        val PROXY_REFRESH_RETRY_DELAYS_MS = listOf(500L, 1_500L)
         val URL_SCHEME = Regex("^[A-Za-z][A-Za-z0-9+.-]*://")
     }
 }

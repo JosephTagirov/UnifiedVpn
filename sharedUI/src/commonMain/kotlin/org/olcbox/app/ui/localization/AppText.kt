@@ -137,6 +137,10 @@ private val russianExactText = mapOf(
     "Updating subscriptions..." to "Обновление подписок...",
     "Could not update subscriptions. Saved profiles were kept." to
         "Не удалось обновить подписки. Сохранённые профили оставлены без изменений.",
+    "Could not update subscriptions through the VPN. Saved profiles were kept." to
+        "Не удалось обновить подписки через VPN. Сохранённые профили оставлены без изменений.",
+    "Wait for the VPN to connect, then try updating again." to
+        "Дождитесь подключения VPN и повторите обновление.",
     "Another VPN connection is active. Disconnect it before starting Unified VPN." to
         "Уже активно другое VPN-подключение. Отключите его перед запуском Unified VPN.",
     "A system proxy is active. Disable it before starting Unified VPN." to

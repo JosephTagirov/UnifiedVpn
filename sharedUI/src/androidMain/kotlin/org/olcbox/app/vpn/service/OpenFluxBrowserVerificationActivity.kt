@@ -10,7 +10,6 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.ViewGroup
-import android.view.WindowManager
 import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.ImageButton
@@ -30,7 +29,6 @@ class OpenFluxBrowserVerificationActivity : Activity() {
     }
 
     private fun createContent() {
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         window.decorView.filterTouchesWhenObscured = true
         val density = resources.displayMetrics.density
         fun dp(value: Int) = (value * density).toInt()
