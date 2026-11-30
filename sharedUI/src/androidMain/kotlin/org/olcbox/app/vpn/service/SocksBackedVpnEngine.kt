@@ -77,6 +77,12 @@ internal fun createSocksBackedVpnEngine(
 ): SocksBackedVpnEngine {
     val normalized = profile.normalized()
     if (normalized.isOlcRtc() && location?.usesModernRtcEngine() == true) {
+        if (directRoutingEnabled) {
+            return DirectRoutedVpnEngine(context.applicationContext, normalized,
+                defaultSocksPort, username, password, log) { port, childUser, childPassword, childLog ->
+                createVkCallsVpnEngine(context.applicationContext, location, port, childUser, childPassword, childLog)
+            }
+        }
         return createVkCallsVpnEngine(context, location, defaultSocksPort, username, password, log)
     }
     val localSocksPort = existingProfileSocksPort(normalized)

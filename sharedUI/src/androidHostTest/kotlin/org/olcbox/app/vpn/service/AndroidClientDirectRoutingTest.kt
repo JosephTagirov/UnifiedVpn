@@ -13,6 +13,24 @@ import org.olcbox.app.vpn.XraySocksSettings
 import kotlin.test.*
 
 class AndroidClientDirectRoutingTest {
+    @Test fun rtcFrontRetainsPolicyAndAuthenticatedBackendWithVpnDefault() {
+        val rtc = VpnProfileConfig(type = VpnProfileConfig.TYPE_OLCRTC,
+            routingPolicy = ClientRoutingPolicy(revision = "rtc-policy", directDomains = listOf(
+                "domain:yandex.ru", "full:ipv4-internet.yandex.net", "full:ipv6-internet.yandex.net")))
+        val config = Json.parseToJsonElement(buildAndroidDirectSocksConfig(main, primary, rtc)).jsonObject
+        val rules = config.getValue("routing").jsonObject.getValue("rules").jsonArray.map { it.jsonObject }
+        val direct = rules.single { it["outboundTag"]?.jsonPrimitive?.content == "policy-direct" }
+        assertEquals(rtc.routingPolicy!!.directDomains, direct.getValue("domain").jsonArray.map { it.jsonPrimitive.content })
+        assertFalse(direct.toString().contains("2ip"))
+        val backend = config.getValue("outbounds").jsonArray.first().jsonObject
+        assertEquals("socks", backend.getValue("protocol").jsonPrimitive.content)
+        val server = backend.getValue("settings").jsonObject.getValue("servers").jsonArray.single().jsonObject
+        assertEquals(primary.port.toString(), server.getValue("port").jsonPrimitive.content)
+        assertEquals(primary.username, server.getValue("users").jsonArray.single().jsonObject.getValue("user").jsonPrimitive.content)
+        assertTrue(androidTunBridgePreservesDns("vkcalls", true))
+        assertEquals(VpnProfileConfig.TYPE_OLCRTC, rtc.normalizedType)
+    }
+
     private val main = XraySocksSettings(port = 13080, username = "main-user", password = "main-password")
     private val primary = XraySocksSettings(port = 13081, username = "primary-user", password = "primary-password")
     private val backup = XraySocksSettings(port = 13082, username = "backup-user", password = "backup-password")
