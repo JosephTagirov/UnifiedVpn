@@ -442,7 +442,14 @@ class LocationsRepositoryImpl(
         return toMutableList().also { it[index] = entry }
     }
 
-    override suspend fun saveLocation(storageId: String, location: LocationConfig) {
+    private fun LocationEntry?.metadataForLocalGroup(localGroup: String?): LocationMetadata? {
+        val metadata = this?.metadata
+        if (localGroup == null || !this?.subscriptionUrl.isNullOrBlank()) return metadata
+        return (metadata ?: LocationMetadata()).copy(localSubscriptionGroup = localGroup)
+            .normalized().takeUnless { it.isEmpty() }
+    }
+
+    override suspend fun saveLocation(storageId: String, location: LocationConfig, localGroup: String?) {
         mutationMutex.withLock {
             val normalizedId = storageId.ifBlank { location.storageSlug() }
             val bundle = getBundleUnlocked()
@@ -451,7 +458,7 @@ class LocationsRepositoryImpl(
                 storageId = normalizedId,
                 location = location,
                 subscriptionUrl = current?.subscriptionUrl,
-                metadata = current?.metadata
+                metadata = current.metadataForLocalGroup(localGroup)
             ).let { saved ->
                 current?.profile?.routingPolicy?.let { policy ->
                     saved.copy(vpnProfile = saved.profile.copy(routingPolicy = policy)).normalized()
@@ -468,7 +475,7 @@ class LocationsRepositoryImpl(
         }
     }
 
-    override suspend fun saveProfile(storageId: String, profile: VpnProfileConfig) {
+    override suspend fun saveProfile(storageId: String, profile: VpnProfileConfig, localGroup: String?) {
         mutationMutex.withLock {
             val normalizedProfile = profile.normalized()
             val normalizedId = storageId.ifBlank {
@@ -482,7 +489,7 @@ class LocationsRepositoryImpl(
                     routingPolicy = normalizedProfile.routingPolicy ?: current?.profile?.routingPolicy
                 ),
                 subscriptionUrl = current?.subscriptionUrl,
-                metadata = current?.metadata
+                metadata = current.metadataForLocalGroup(localGroup)
             )
 
             saveBundleUnlocked(

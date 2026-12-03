@@ -143,6 +143,20 @@ private val russianExactText = mapOf(
         "Дождитесь подключения VPN и повторите обновление.",
     "Another VPN connection is active. Disconnect it before starting Unified VPN." to
         "Уже активно другое VPN-подключение. Отключите его перед запуском Unified VPN.",
+    "Android VPN permission" to "Разрешение Android на VPN",
+    "Android VPN settings" to "Настройки VPN в Android",
+    "Your device administrator prevents changes to Android VPN settings." to
+        "Администратор устройства запретил менять настройки VPN в Android.",
+    "Android blocks this VPN switch because Block connections without VPN is enabled." to
+        "Android блокирует смену VPN, пока включена настройка «Блокировать соединения без VPN».",
+    "Another app is set as Always-on VPN in Android settings." to
+        "В настройках Android для другого приложения включён «Постоянный VPN».",
+    "Android did not grant VPN permission. If the prompt closed on its own, check Always-on VPN in Android settings." to
+        "Android не выдал разрешение на VPN. Если запрос закрылся сам, проверьте настройку «Постоянный VPN».",
+    "Could not open the Android VPN permission dialog. Open Android VPN settings and try again." to
+        "Не удалось открыть запрос разрешения. Откройте настройки VPN в Android и повторите попытку.",
+    "VPN permission was revoked or not granted. Connect again from the app." to
+        "Разрешение на VPN отозвано или не выдано. Подключитесь снова из приложения.",
     "A system proxy is active. Disable it before starting Unified VPN." to
         "Уже включён системный прокси. Отключите его или выберите локальный SOCKS.",
     "Could not check active VPN and proxy connections. Try connecting again." to
@@ -422,6 +436,7 @@ private val russianExactText = mapOf(
     "Protecting your connection" to "Защита подключения",
     "Profile switch failed" to "Не удалось переключить профиль",
     "Profile type" to "Тип профиля",
+    "Profile group" to "Группа профиля",
     "Yandex document URL" to "Ссылка на Яндекс Документ",
     "Document URL cannot be empty" to "Ссылка на документ не может быть пустой",
     "Use an HTTPS Yandex Docs or Yandex Disk document URL" to

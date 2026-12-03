@@ -29,6 +29,34 @@ import kotlin.test.assertTrue
 class LocationsRepositoryImplTest {
 
     @Test
+    fun localProfileGroupSurvivesSubscriptionRefreshAndCanBeCleared() = runTest {
+        val url = "https://example.test/phone"
+        val localProfile = VpnProfileConfig(type = "vless", uri = "vless://test@local.example.test:443")
+        val group = "Phone|$url"
+        val repository = LocationsRepositoryImpl(
+            FakeLocationsDataSource(),
+            HttpClient(MockEngine { respond("vless://test@provider.example.test:443#Managed") }),
+            deviceIdentityProvider = StaticIdentityProvider("test-hwid")
+        )
+        assertTrue(repository.importText(url))
+        repository.saveProfile("local", localProfile, group)
+
+        assertEquals(1, repository.refreshSubscription(url))
+        val local = repository.getBundle().locations.single { it.storageId == "local" }
+        assertEquals(group, local.metadata?.localSubscriptionGroup)
+        assertNull(local.subscriptionUrl)
+        assertEquals(localProfile.uri, local.profile.uri)
+        assertEquals("local", repository.getActiveLocationId())
+
+        repository.saveProfile("local", localProfile)
+        assertEquals(group, repository.getBundle().locations.single { it.storageId == "local" }
+            .metadata?.localSubscriptionGroup)
+        repository.saveProfile("local", localProfile, localGroup = "")
+        assertNull(repository.getBundle().locations.single { it.storageId == "local" }
+            .metadata?.localSubscriptionGroup)
+    }
+
+    @Test
     fun rejectsUnsafeSubscriptionUrlsBeforeAnyRequest() = runTest {
         var requests = 0
         val client = HttpClient(MockEngine { requests++; respond("vless://user@example.test:443") })

@@ -36,8 +36,9 @@ interface LocationsRepository {
     suspend fun nextSubscriptionRefreshAtEpochMs(): Long?
     suspend fun setSubscriptionUpdateInterval(subscriptionUrl: String, intervalMs: Long?)
     suspend fun deleteSubscription(subscriptionUrl: String): Int
-    suspend fun saveLocation(storageId: String, location: LocationConfig)
-    suspend fun saveProfile(storageId: String, profile: VpnProfileConfig)
+    // A null group keeps the saved value. An empty group moves the profile back to Profiles.
+    suspend fun saveLocation(storageId: String, location: LocationConfig, localGroup: String? = null)
+    suspend fun saveProfile(storageId: String, profile: VpnProfileConfig, localGroup: String? = null)
     suspend fun moveLocation(storageId: String, targetStorageId: String)
     suspend fun loadLocation(storageId: String): LocationConfig?
     suspend fun deleteLocation(storageId: String)

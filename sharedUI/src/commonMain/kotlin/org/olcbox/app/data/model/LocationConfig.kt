@@ -518,7 +518,9 @@ data class LocationMetadata(
     val mimo: String? = null,
     val subscription: SubscriptionMetadata? = null,
     @SerialName("subscription_profile_id")
-    val subscriptionProfileId: String? = null
+    val subscriptionProfileId: String? = null,
+    @SerialName("local_subscription_group")
+    val localSubscriptionGroup: String? = null
 ) {
     fun normalized(): LocationMetadata {
         val normalizedSubscription = subscription
@@ -534,7 +536,8 @@ data class LocationMetadata(
             comment = comment.cleanMetadataValue(),
             mimo = mimo.cleanMetadataValue(),
             subscription = normalizedSubscription,
-            subscriptionProfileId = subscriptionProfileId.cleanMetadataValue()?.takeIf { it.length <= 128 }
+            subscriptionProfileId = subscriptionProfileId.cleanMetadataValue()?.takeIf { it.length <= 128 },
+            localSubscriptionGroup = localSubscriptionGroup.cleanMetadataValue()
         )
     }
 
@@ -548,6 +551,7 @@ data class LocationMetadata(
                 comment.isNullOrBlank() &&
                 mimo.isNullOrBlank() &&
                 subscriptionProfileId.isNullOrBlank() &&
+                localSubscriptionGroup.isNullOrBlank() &&
                 (subscription == null || subscription.isEmpty())
     }
 }

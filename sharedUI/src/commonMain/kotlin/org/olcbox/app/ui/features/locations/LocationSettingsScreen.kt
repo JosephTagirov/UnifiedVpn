@@ -195,6 +195,20 @@ fun LocationSettingsScreen(
                 )
             }
 
+            if (viewModel.canChooseLocalSubscriptionGroup) {
+                item {
+                    val groups = viewModel.subscriptionGroupLabels
+                    SettingsDropdown(
+                        label = "Profile group",
+                        selectedValue = viewModel.editingLocalSubscriptionGroup,
+                        options = listOf("") + groups.keys,
+                        enabled = !isSaving,
+                        onValueSelected = viewModel::onLocalSubscriptionGroupChanged,
+                        valueLabel = { groups[it] ?: "Profiles" }
+                    )
+                }
+            }
+
             item {
                 ProfileTypePicker(
                     selectedType = viewModel.editingProfile.normalizedType,

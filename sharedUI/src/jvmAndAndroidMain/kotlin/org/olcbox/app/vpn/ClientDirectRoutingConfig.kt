@@ -21,7 +21,12 @@ internal object ClientDirectRoutingConfig {
     fun apply(configJson: String, physicalInterface: String? = null, profile: VpnProfileConfig? = null): String =
         applyWithRules(configJson, profile?.let(ClientDirectPolicy::effectiveDomains) ?: ClientDirectPolicy.domainRules, physicalInterface)
 
-    internal fun applyWithRules(configJson: String, directDomains: List<String>, physicalInterface: String? = null): String {
+    internal fun applyWithRules(
+        configJson: String,
+        directDomains: List<String>,
+        physicalInterface: String? = null,
+        upstreamHandlesDns: Boolean = false
+    ): String {
         require(directDomains.isNotEmpty() && directDomains.size <= 131072)
         require(directDomains.distinct().size == directDomains.size)
         require(directDomains.all { it.startsWith("domain:") || it.startsWith("full:") || it.startsWith("regexp:") })
@@ -94,7 +99,10 @@ internal object ClientDirectRoutingConfig {
                 // Only allowlisted names receive fake IPs. Other names keep normal remote DNS answers.
                 add(buildJsonObject { put("address", "fakedns"); put("domains", strings(directDomains)); put("skipFallback", true) })
                 add(buildJsonObject { put("address", "https://dns.google/dns-query"); put("domains", strings(directDomains)); put("skipFallback", true); put("tag", DNS_DIRECT_TAG) })
-                add(buildJsonObject { put("address", "https://cloudflare-dns.com/dns-query"); put("tag", REMOTE_TAG) })
+                add(buildJsonObject {
+                    put("address", if (upstreamHandlesDns) "tcp://1.1.1.1:53" else "https://cloudflare-dns.com/dns-query")
+                    put("tag", REMOTE_TAG)
+                })
             })
         }
         val rules = buildJsonArray {
@@ -104,8 +112,13 @@ internal object ClientDirectRoutingConfig {
                 tags.isNotEmpty() && tags.all { it.jsonPrimitive.content.startsWith("entry-probe-") }
             }?.forEach(::add)
             add(rule(DNS_DIRECT_TAG, "outboundTag" to DNS_DIRECT_TAG, domains = listOf("full:dns.google"), port = "443", network = "tcp"))
-            add(rule(REMOTE_TAG, "outboundTag" to REMOTE_PIN_TAG, domains = listOf("full:cloudflare-dns.com"), port = "443", network = "tcp"))
-            add(rule(REMOTE_HOP_TAG, fallback, ips = listOf("1.1.1.1"), port = "443", network = "tcp"))
+            if (upstreamHandlesDns) {
+                // The SOCKS backend intercepts port 53 and uses the DNS server from the VPN profile.
+                add(rule(REMOTE_TAG, fallback, ips = listOf("1.1.1.1"), port = "53", network = "tcp"))
+            } else {
+                add(rule(REMOTE_TAG, "outboundTag" to REMOTE_PIN_TAG, domains = listOf("full:cloudflare-dns.com"), port = "443", network = "tcp"))
+                add(rule(REMOTE_HOP_TAG, fallback, ips = listOf("1.1.1.1"), port = "443", network = "tcp"))
+            }
             add(rule(BOOTSTRAP_TAG, "outboundTag" to BOOTSTRAP_OUT_TAG, ips = listOf("1.1.1.1", "8.8.8.8"), port = "53"))
             add(buildJsonObject { put("type", "field"); put("inboundTag", strings(listOf(DNS_DIRECT_TAG, REMOTE_TAG, REMOTE_HOP_TAG, BOOTSTRAP_TAG))); put("outboundTag", BLOCK_TAG) })
             add(buildJsonObject { put("type", "field"); put("inboundTag", strings(userTags)); put("port", "53"); put("network", "tcp,udp"); put("outboundTag", DNS_OUT_TAG) })
@@ -125,7 +138,7 @@ internal object ClientDirectRoutingConfig {
     }
 
     fun buildSocksFront(socks: XraySocksSettings, upstream: XraySocksSettings, physicalInterface: String? = null,
-                        profile: VpnProfileConfig? = null): String {
+                        profile: VpnProfileConfig? = null, upstreamHandlesDns: Boolean = false): String {
         require(socks.port in 1..65535 && upstream.port in 1..65535 && socks.port != upstream.port)
         require(upstream.host in setOf("127.0.0.1", "::1") && upstream.username.isNotBlank() && upstream.password.isNotBlank())
         require((socks.username.isBlank() && socks.password.isBlank()) || (socks.username.isNotBlank() && socks.password.isNotBlank()))
@@ -146,7 +159,8 @@ internal object ClientDirectRoutingConfig {
                 }) }) })
             }) })
         }.toString()
-        return apply(base, physicalInterface, profile)
+        val directDomains = profile?.let(ClientDirectPolicy::effectiveDomains) ?: ClientDirectPolicy.domainRules
+        return applyWithRules(base, directDomains, physicalInterface, upstreamHandlesDns)
     }
 
     private fun freedom(tag: String, physicalInterface: String?, dialerProxy: String? = null) = buildJsonObject {

@@ -69,12 +69,11 @@ fun LocationSelectorScreen(
     onMoveLocation: (String, Int) -> Unit
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        val subscriptionLocations = locations.filter { !it.subscriptionUrl.isNullOrBlank() }
-        val subscriptionGroups = subscriptionLocations
-            .groupBy { it.reorderGroupKey() }
+        val groups = locations.groupBy { it.reorderGroupKey() }
+        val subscriptionGroups = groups
+            .filterKeys { it != CUSTOM_PROFILE_REORDER_GROUP }
             .values
-            .toList()
-        val customLocations = locations.filter { it.subscriptionUrl.isNullOrBlank() }
+        val customLocations = groups[CUSTOM_PROFILE_REORDER_GROUP].orEmpty()
 
         if (locations.isEmpty()) {
             RelaySetupCard(
@@ -182,7 +181,7 @@ fun LocationSelectorScreen(
                 )
             }
 
-            if (subscriptionLocations.isEmpty()) {
+            if (subscriptionGroups.isEmpty()) {
                 FilledTonalButton(
                     onClick = onAddSubscriptionClick,
                     modifier = Modifier
@@ -337,7 +336,7 @@ private fun SubscriptionGroupHeader(
     locations: List<LocationItem>,
     modifier: Modifier = Modifier
 ) {
-    val first = locations.firstOrNull()
+    val first = locations.firstOrNull { !it.subscriptionUrl.isNullOrBlank() }
     val title = first?.subscriptionTitle().orEmpty().ifBlank { "Subscriptions" }
     val details = first?.subscriptionDetails()
 

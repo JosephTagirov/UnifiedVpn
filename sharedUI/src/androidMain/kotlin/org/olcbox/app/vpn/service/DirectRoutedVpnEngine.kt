@@ -11,6 +11,7 @@ import kotlinx.coroutines.withContext
 import org.olcbox.app.data.model.VpnProfileConfig
 import org.olcbox.app.vpn.XraySocksSettings
 import java.io.File
+import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.util.UUID
@@ -34,7 +35,7 @@ internal class DirectRoutedVpnEngine(
         get() = !stopped && frontProcess?.isAlive == true && backend.isRunning && canConnect(socksHost, socksPort)
 
     private val mainSocks = XraySocksSettings(socksHost, socksPort, username, password)
-    private val backendSocks = XraySocksSettings(port = privatePort(), username = credential(), password = credential())
+    private val backendSocks = XraySocksSettings(port = allocateDirectRoutingBackendPort(socksPort), username = credential(), password = credential())
     // Retain the object across stop, including startup races, so every retry can stop a late-created process.
     private val backend = backendFactory(backendSocks.port, backendSocks.username, backendSocks.password) {
         log("${profile.typeLabel()} backend: $it")
@@ -136,10 +137,23 @@ internal class DirectRoutedVpnEngine(
         if (stopped || token != epoch.get()) throw CancellationException("Local direct-routing session stopped")
     }
 
-    private fun privatePort(): Int {
-        var port: Int
-        do { port = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { it.localPort } } while (port == socksPort)
-        return port
-    }
     private fun credential() = UUID.randomUUID().toString().replace("-", "")
+}
+
+internal fun allocateDirectRoutingBackendPort(
+    frontPort: Int,
+    nextCandidate: (InetAddress) -> Int = { address -> ServerSocket(0, 1, address).use { it.localPort } }
+): Int {
+    val loopback = InetAddress.getByName("127.0.0.1")
+    repeat(16) {
+        val port = nextCandidate(loopback)
+        if (port == frontPort) return@repeat
+        try {
+            // Android can pick a port for bind(0) that it rejects when a child binds it explicitly.
+            ServerSocket(port, 1, loopback).use { return port }
+        } catch (_: IOException) {
+            // Choose another port if Android rejected the fixed bind or the port was taken.
+        }
+    }
+    throw IOException("Unable to allocate a bindable loopback port for the VPN backend")
 }

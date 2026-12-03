@@ -5,7 +5,6 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.ColorDrawable
-import org.olcbox.app.vpn.prepareUnifiedVpnPermission
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.Gravity
@@ -67,17 +66,26 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import androidx.lifecycle.lifecycleScope
 import org.olcbox.app.data.datasource.AndroidLocationsRepository
 import org.olcbox.app.ui.localization.AppText as Text
 import org.olcbox.app.ui.localization.androidUiText
 import org.olcbox.app.ui.settings.AndroidAppearanceSettingsStore
 import org.olcbox.app.ui.theme.AppTheme
+import org.olcbox.app.vpn.ANDROID_VPN_PERMISSION_NOT_GRANTED
+import org.olcbox.app.vpn.ANDROID_VPN_PERMISSION_UNAVAILABLE
+import org.olcbox.app.vpn.AndroidConnectionMode
 import org.olcbox.app.vpn.VpnStatus
+import org.olcbox.app.vpn.androidVpnPolicyBlock
+import org.olcbox.app.vpn.data.KEY_ANDROID_CONNECTION_MODE
+import org.olcbox.app.vpn.data.vpnPrefDataStore
 import org.olcbox.app.vpn.notificationProfileAttemptResult
 import org.olcbox.app.vpn.notificationProfileRequestBusy
 import org.olcbox.app.vpn.notificationSafeProfileName
+import org.olcbox.app.vpn.prepareUnifiedVpnPermission
 import org.olcbox.app.vpn.service.OlcboxVpnActions
 import org.olcbox.app.vpn.service.OlcboxVpnService
 import org.olcbox.app.vpn.service.OlcboxVpnState
@@ -92,30 +100,59 @@ class VpnProfileChooserActivity : ComponentActivity() {
     private var requestingPermission = false
     private var startingVpn by mutableStateOf(false)
     private val vpnPermission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (!requestingPermission) return@registerForActivityResult
         requestingPermission = false
-        if (result.resultCode == Activity.RESULT_OK && !isDeviceLocked()) startPreparedVpn()
-        else startingVpn = false
+        if (result.resultCode == Activity.RESULT_OK) {
+            startPreparedVpn(AndroidConnectionMode.Tun)
+        } else {
+            reportVpnPermissionError(ANDROID_VPN_PERMISSION_NOT_GRANTED)
+        }
     }
 
     private fun requestStartVpn() {
         if (startingVpn || isDeviceLocked() || OlcboxVpnState.status.value !is VpnStatus.Disconnected) return
         startingVpn = true
-        try {
-            val prepare = prepareUnifiedVpnPermission(this)
-            if (prepare != null) { requestingPermission = true; vpnPermission.launch(prepare) }
-            else startPreparedVpn()
-        } catch (_: RuntimeException) {
-            requestingPermission = false
-            startingVpn = false
-            OlcboxVpnState.addLog("Could not start VPN from quick controls")
+        lifecycleScope.launch {
+            try {
+                val mode = AndroidConnectionMode.fromValue(vpnPrefDataStore.data.first()[KEY_ANDROID_CONNECTION_MODE])
+                if (isDeviceLocked() || OlcboxVpnState.status.value !is VpnStatus.Disconnected) {
+                    startingVpn = false
+                    return@launch
+                }
+                val permission = prepareUnifiedVpnPermission(this@VpnProfileChooserActivity, mode)
+                if (permission == null) {
+                    startPreparedVpn(mode)
+                } else {
+                    val policy = androidVpnPolicyBlock(this@VpnProfileChooserActivity)
+                    if (policy != null) {
+                        reportVpnPermissionError(policy)
+                    } else {
+                        requestingPermission = true
+                        vpnPermission.launch(permission)
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                reportVpnPermissionError(ANDROID_VPN_PERMISSION_UNAVAILABLE)
+            }
         }
     }
 
-    private fun startPreparedVpn() {
+    private fun reportVpnPermissionError(fallback: String) {
+        requestingPermission = false
+        startingVpn = false
+        val message = androidVpnPolicyBlock(this) ?: fallback
+        OlcboxVpnState.addLog(message)
+        Toast.makeText(this, androidUiText(message), Toast.LENGTH_LONG).show()
+    }
+
+    private fun startPreparedVpn(mode: AndroidConnectionMode) {
         if (isDeviceLocked() || OlcboxVpnState.status.value !is VpnStatus.Disconnected) { startingVpn = false; return }
         try {
             ContextCompat.startForegroundService(this, Intent(this, OlcboxVpnService::class.java)
-                .setAction(OlcboxVpnActions.ACTION_START_VPN))
+                .setAction(OlcboxVpnActions.ACTION_START_VPN)
+                .putExtra(OlcboxVpnActions.EXTRA_CONNECTION_MODE, mode.value))
         } catch (_: RuntimeException) {
             startingVpn = false
             OlcboxVpnState.addLog("Could not start VPN from quick controls")
@@ -125,6 +162,7 @@ class VpnProfileChooserActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestingPermission = savedInstanceState?.getBoolean("requestingVpnPermission") == true
+        startingVpn = requestingPermission
         if (intent?.action != OlcboxVpnActions.ACTION_OPEN_PROFILE_CHOOSER || isDeviceLocked()) {
             finishAndRemoveTask()
             return

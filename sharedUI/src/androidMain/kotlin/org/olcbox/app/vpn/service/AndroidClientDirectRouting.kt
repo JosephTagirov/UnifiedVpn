@@ -14,7 +14,12 @@ internal fun buildAndroidNativeProxyConfig(profile: VpnProfileConfig, socks: Xra
 
 internal fun buildAndroidDirectSocksConfig(socks: XraySocksSettings, upstream: XraySocksSettings,
                                          profile: VpnProfileConfig? = null): String =
-    ClientDirectRoutingConfig.buildSocksFront(socks, upstream, profile = profile)
+    ClientDirectRoutingConfig.buildSocksFront(
+        socks, upstream, profile = profile,
+        upstreamHandlesDns = profile?.normalizedType in setOf(
+            VpnProfileConfig.TYPE_AMNEZIA_WG, VpnProfileConfig.TYPE_AMNEZIA_VPN
+        )
+    )
 
 internal fun androidTunBridgePreservesDns(profileType: String, directRouting: Boolean): Boolean =
     directRouting || VpnProfileConfig.normalizeType(profileType) in setOf(

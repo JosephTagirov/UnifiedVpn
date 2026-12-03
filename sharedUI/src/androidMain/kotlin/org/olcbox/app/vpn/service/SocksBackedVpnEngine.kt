@@ -768,9 +768,10 @@ private class SingBoxWireGuardEngine(
             )
         }
 
+        val dns = buildSingBoxDns(outbound)
         return JSONObject()
             .put("log", JSONObject().put("level", "warn"))
-            .put("dns", buildSingBoxDns(outbound.dnsServers, outbound.addresses))
+            .put("dns", dns)
             .put("inbounds", JSONArray().put(inbound))
             .put("endpoints", JSONArray().put(endpoint))
             .put(
@@ -781,18 +782,15 @@ private class SingBoxWireGuardEngine(
                 "route",
                 buildSingBoxRoute(
                     finalOutbound = "amnezia-wireguard",
-                    defaultDomainResolver = "${SING_BOX_TUNNEL_DNS_TAG_PREFIX}0",
+                    defaultDomainResolver = dns.getString("final"),
                     hijackDns = true
                 )
             )
             .toString(2)
     }
 
-    private fun buildSingBoxDns(
-        configuredServers: List<String>,
-        interfaceAddresses: List<String>
-    ): JSONObject {
-        val tunnelServers = configuredServers
+    private fun buildSingBoxDns(outbound: WireGuardOutbound): JSONObject {
+        val tunnelServers = outbound.dnsServers
             .mapNotNull(::parseDnsEndpoint)
             .distinct()
             .take(MAX_SING_BOX_DNS_SERVERS)
@@ -806,20 +804,30 @@ private class SingBoxWireGuardEngine(
                 .put("server", bootstrap.host)
                 .put("server_port", bootstrap.port)
         )
+        // The Amnezia subscription can supply an internal resolver and Google Public DNS.
+        // Use the advertised Google resolver over HTTPS where ordinary DNS times out in the tunnel.
+        val httpsIndex = if (
+            outbound.amneziaWireGuardFields.isNotEmpty() && tunnelServers.first() == HostPort("100.64.0.1", 53)
+        ) tunnelServers.indexOf(HostPort("8.8.4.4", 53)) else -1
         tunnelServers.forEachIndexed { index, server ->
-            servers.put(
-                JSONObject()
-                    .put("type", "tcp")
-                    .put("tag", "$SING_BOX_TUNNEL_DNS_TAG_PREFIX$index")
-                    .put("server", server.host)
-                    .put("server_port", server.port)
-                    .put("detour", SING_BOX_AMNEZIA_WIREGUARD_TAG)
-            )
+            val dns = JSONObject()
+                .put("tag", "$SING_BOX_TUNNEL_DNS_TAG_PREFIX$index")
+                .put("server", server.host)
+                .put("detour", SING_BOX_AMNEZIA_WIREGUARD_TAG)
+            if (index == httpsIndex) {
+                dns.put("type", "https")
+                    .put("server_port", 443)
+                    .put("path", "/dns-query")
+                    .put("tls", JSONObject().put("enabled", true).put("server_name", "dns.google"))
+            } else {
+                dns.put("type", "udp").put("server_port", server.port)
+            }
+            servers.put(dns)
         }
         return JSONObject()
             .put("servers", servers)
-            .put("final", "${SING_BOX_TUNNEL_DNS_TAG_PREFIX}0")
-            .put("strategy", singBoxDnsStrategy(interfaceAddresses))
+            .put("final", "$SING_BOX_TUNNEL_DNS_TAG_PREFIX${httpsIndex.coerceAtLeast(0)}")
+            .put("strategy", singBoxDnsStrategy(outbound.addresses))
     }
 }
 
@@ -1299,7 +1307,7 @@ private fun buildSingBoxRoute(
     if (hijackDns) {
         rules.put(
             JSONObject()
-                .put("protocol", "dns")
+                .put("port", 53)
                 .put("action", "hijack-dns")
         )
     }

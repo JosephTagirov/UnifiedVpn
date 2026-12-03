@@ -28,12 +28,13 @@ data class LocationItem(
     val config: LocationConfig? = null,
     val profile: VpnProfileConfig = VpnProfileConfig.olcRtc(),
     val subscriptionUrl: String? = null,
-    val metadata: LocationMetadata? = null
+    val metadata: LocationMetadata? = null,
+    val localSubscriptionGroup: String? = null
 )
 
 internal fun LocationItem.reorderGroupKey(): String {
     val normalizedUrl = subscriptionUrl?.trim().orEmpty()
-    if (normalizedUrl.isBlank()) return CUSTOM_PROFILE_REORDER_GROUP
+    if (normalizedUrl.isBlank()) return localSubscriptionGroup ?: CUSTOM_PROFILE_REORDER_GROUP
     val subscriptionName = metadata?.subscription?.name?.trim().orEmpty()
     return "$subscriptionName|$normalizedUrl"
 }
@@ -113,6 +114,20 @@ class LocationViewModel(
         private set
     var editingName by mutableStateOf("")
     var editingId by mutableStateOf<String?>(null)
+    var editingLocalSubscriptionGroup by mutableStateOf("")
+        private set
+    val subscriptionGroupLabels: Map<String, String>
+        get() = locations.filter { !it.subscriptionUrl.isNullOrBlank() }.associate {
+            it.reorderGroupKey() to (it.metadata?.subscription?.name?.trim().orEmpty().ifBlank { "Subscription" })
+        }
+    val canChooseLocalSubscriptionGroup: Boolean
+        get() = locations.firstOrNull { it.storageId == editingId }?.subscriptionUrl.isNullOrBlank() &&
+            subscriptionGroupLabels.isNotEmpty()
+
+    fun onLocalSubscriptionGroupChanged(group: String) {
+        editingLocalSubscriptionGroup = group
+    }
+
     var editingServiceProvider by mutableStateOf(LocationConfig.DEFAULT_BYPASS_PROVIDER)
         private set
 
@@ -198,7 +213,7 @@ class LocationViewModel(
             val savedConfigs = bundle.locations
             val currentSelectedId = bundle.activeLocationId
 
-            val nextLocations = savedConfigs.map { entry ->
+            val savedLocations = savedConfigs.map { entry ->
                 val normalized = entry.location
                 LocationItem(
                     storageId = entry.storageId,
@@ -208,6 +223,12 @@ class LocationViewModel(
                     subscriptionUrl = entry.subscriptionUrl,
                     metadata = entry.metadata
                 )
+            }
+            val subscriptionGroups = savedLocations.filter { !it.subscriptionUrl.isNullOrBlank() }
+                .mapTo(mutableSetOf()) { it.reorderGroupKey() }
+            val nextLocations = savedLocations.map { item ->
+                val localGroup = item.metadata?.localSubscriptionGroup?.takeIf { it in subscriptionGroups }
+                item.copy(localSubscriptionGroup = localGroup)
             }
 
             if (requestId != loadLocationsRequest) return@launch
@@ -460,6 +481,8 @@ class LocationViewModel(
         localSocksPortError = null
         isSaving = false
         providerDrafts.clear()
+        editingLocalSubscriptionGroup = locations.firstOrNull { it.storageId == id }
+            ?.localSubscriptionGroup.orEmpty()
 
         if (id == null) {
             editingId = null
@@ -740,11 +763,12 @@ class LocationViewModel(
             isSaving = true
             try {
                 val id = editingId ?: "custom_${(100..999).random()}"
+                val localGroup = editingLocalSubscriptionGroup.takeIf { canChooseLocalSubscriptionGroup }
                 if (isEditingOlcRtc) {
                     val finalConfig = editingConfig.copy(name = editingName).normalized()
-                    locationsRepository.saveLocation(id, finalConfig)
+                    locationsRepository.saveLocation(id, finalConfig, localGroup)
                 } else {
-                    locationsRepository.saveProfile(id, editingExternalProfile())
+                    locationsRepository.saveProfile(id, editingExternalProfile(), localGroup)
                 }
                 locationsRepository.setActiveLocationId(id)
 

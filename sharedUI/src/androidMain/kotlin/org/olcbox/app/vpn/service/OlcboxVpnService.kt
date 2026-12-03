@@ -11,7 +11,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.graphics.BitmapFactory
 import android.net.ConnectivityManager
-import org.olcbox.app.vpn.AndroidConnectionPreflight
+import org.olcbox.app.vpn.androidVpnPolicyBlock
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
@@ -674,12 +674,6 @@ class OlcboxVpnService : VpnService() {
                     }
                     return@launch
                 }
-
-                AndroidConnectionPreflight.requireNoConflict(
-                    this@OlcboxVpnService,
-                    ownsVpn = vpnInterface != null && VpnService.prepare(this@OlcboxVpnService) == null,
-                    checkSystemProxy = connectionMode == AndroidConnectionMode.Tun
-                )
 
                 if (!isMigration) {
                     registerNetworkMonitor()
@@ -1697,9 +1691,11 @@ class OlcboxVpnService : VpnService() {
             if (!applySplitTunneling(builder)) return null
 
             currentNetwork?.let { builder.setUnderlyingNetworks(arrayOf(it)) }
+            // Only the explicit UI consent flow prepares a new VPN owner. The
+            // platform rejects this call if consent was revoked in the meantime.
             builder.establish()
                 ?: throw IllegalStateException(
-                    "VPN permission is not prepared or was revoked; reconnect from the app"
+                    androidVpnPolicyBlock(this) ?: "VPN permission was revoked or not granted. Connect again from the app."
                 )
         } catch (e: Exception) {
             addLog("VPN establish failed: ${e.message}")

@@ -10,9 +10,22 @@ import org.olcbox.app.data.model.ClientRoutingPolicy
 import org.olcbox.app.vpn.AdBlockingConfig
 import org.olcbox.app.vpn.XrayEntryFailoverConfig
 import org.olcbox.app.vpn.XraySocksSettings
+import java.net.InetAddress
+import java.net.ServerSocket
 import kotlin.test.*
 
 class AndroidClientDirectRoutingTest {
+    @Test fun backendPortSkipsTheFrontAndUnbindableCandidates() {
+        val loopback = InetAddress.getByName("127.0.0.1")
+        ServerSocket(0, 1, loopback).use { occupied ->
+            val frontPort = 13080
+            val availablePort = ServerSocket(0, 1, loopback).use { it.localPort }
+            val candidates = ArrayDeque(listOf(frontPort, occupied.localPort, availablePort))
+            assertEquals(availablePort, allocateDirectRoutingBackendPort(frontPort) { candidates.removeFirst() })
+            assertTrue(candidates.isEmpty())
+        }
+    }
+
     @Test fun rtcFrontRetainsPolicyAndAuthenticatedBackendWithVpnDefault() {
         val rtc = VpnProfileConfig(type = VpnProfileConfig.TYPE_OLCRTC,
             routingPolicy = ClientRoutingPolicy(revision = "rtc-policy", directDomains = listOf(
@@ -91,6 +104,25 @@ class AndroidClientDirectRoutingTest {
         assertEquals(primary.username, server.getValue("users").jsonArray.single().jsonObject.getValue("user").jsonPrimitive.content)
         assertNull(config["api"])
         assertFalse(config.toString().contains("private_key"))
+    }
+
+    @Test fun amneziaSocksFrontUsesProfileDnsWithoutChangingOtherProtocolDns() {
+        fun verifyRemoteDns(profile: VpnProfileConfig, address: String, destination: String, port: String) {
+            val config = Json.parseToJsonElement(buildAndroidDirectSocksConfig(main, primary, profile)).jsonObject
+            val tag = "policy-dns-remote"
+            val server = config.getValue("dns").jsonObject.getValue("servers").jsonArray.map { it.jsonObject }
+                .single { it["tag"]?.jsonPrimitive?.content == tag }
+            assertEquals(address, server.getValue("address").jsonPrimitive.content)
+            val rule = config.getValue("routing").jsonObject.getValue("rules").jsonArray.map { it.jsonObject }
+                .single { it["inboundTag"]?.jsonArray?.singleOrNull()?.jsonPrimitive?.content == tag }
+            assertEquals(destination, rule.getValue("outboundTag").jsonPrimitive.content)
+            assertEquals(port, rule.getValue("port").jsonPrimitive.content)
+        }
+
+        for (type in listOf(VpnProfileConfig.TYPE_AMNEZIA_WG, VpnProfileConfig.TYPE_AMNEZIA_VPN)) {
+            verifyRemoteDns(VpnProfileConfig(type = type), "tcp://1.1.1.1:53", "upstream-vpn", "53")
+        }
+        verifyRemoteDns(profile, "https://cloudflare-dns.com/dns-query", "policy-dns-remote-pin", "443")
     }
 
     @Test fun adBlockingRetainsVisibleDnsForBothVpnProtocols() {

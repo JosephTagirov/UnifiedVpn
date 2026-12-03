@@ -3,12 +3,14 @@ package org.olcbox.app.ui.activities
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
-import org.olcbox.app.vpn.prepareUnifiedVpnPermission
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -39,17 +41,23 @@ import org.olcbox.app.ui.OlcboxAppContent
 import org.olcbox.app.ui.components.ApplicationUpdateOfferSheet
 import org.olcbox.app.ui.features.home.HomeScreenViewModel
 import org.olcbox.app.ui.features.locations.LocationViewModel
+import org.olcbox.app.ui.localization.AppText as Text
 import org.olcbox.app.ui.localization.androidUiText
 import org.olcbox.app.ui.navigation.AppScreen
 import org.olcbox.app.ui.provisioning.FriendAccessPackageCreatorDialog
 import org.olcbox.app.ui.provisioning.FriendAccessPackageInstallDialog
 import org.olcbox.app.ui.provisioning.SelfHostedSetupDialog
 import org.olcbox.app.ui.settings.AppAppearanceSettings
+import org.olcbox.app.vpn.ANDROID_VPN_PERMISSION_NOT_GRANTED
+import org.olcbox.app.vpn.ANDROID_VPN_PERMISSION_UNAVAILABLE
 import org.olcbox.app.vpn.AndroidConnectionMode
 import org.olcbox.app.vpn.AndroidSplitTunnelList
 import org.olcbox.app.vpn.AndroidSplitTunnelMode
 import org.olcbox.app.vpn.AndroidSplitTunnelProfile
 import org.olcbox.app.vpn.AndroidVpnManager
+import org.olcbox.app.vpn.VpnStatus
+import org.olcbox.app.vpn.androidVpnPolicyBlock
+import org.olcbox.app.vpn.prepareUnifiedVpnPermission
 import org.olcbox.app.vpn.service.OlcboxVpnState
 
 @Composable
@@ -105,9 +113,10 @@ fun AndroidMainScreen(
     val pendingLogSaveCallbacks = remember {
         mutableStateOf<Pair<(String) -> Unit, (String) -> Unit>?>(null)
     }
-    val pendingVpnAction = remember {
+    var pendingVpnAction by rememberSaveable {
         mutableStateOf<PendingVpnPermissionAction?>(null)
     }
+    var vpnPermissionError by rememberSaveable { mutableStateOf<String?>(null) }
     var isAppSettingsOpen by remember { mutableStateOf(false) }
     var appSettingsInitialRoute by remember { mutableStateOf(AppSettingsInitialRoute.Hub) }
     var shareSheetPayload by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -325,37 +334,70 @@ fun AndroidMainScreen(
         )
     }
 
-    val vpnRequestLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result: ActivityResult ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            when (val action = pendingVpnAction.value) {
-                PendingVpnPermissionAction.Toggle -> viewModel.ToggleVpn()
-                is PendingVpnPermissionAction.RestartWithMode -> {
-                    vpnManager.selectConnectionMode(action.mode)
-                    viewModel.restartVpnIfRunning()
-                }
-                null -> Unit
+    fun applyVpnPermissionAction(action: PendingVpnPermissionAction) {
+        when (action) {
+            PendingVpnPermissionAction.Connect -> {
+                val status = vpnManager.status.value
+                if (status == VpnStatus.Disconnected || status is VpnStatus.Error) viewModel.ToggleVpn()
+            }
+            PendingVpnPermissionAction.SwitchToTun -> {
+                vpnManager.selectConnectionMode(AndroidConnectionMode.Tun)
+                viewModel.restartVpnIfRunning()
             }
         }
-        pendingVpnAction.value = null
+    }
+
+    val vpnRequestLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val action = pendingVpnAction
+        pendingVpnAction = null
+        if (action != null) {
+            if (result.resultCode == Activity.RESULT_OK) applyVpnPermissionAction(action)
+            else vpnPermissionError = androidVpnPolicyBlock(context) ?: ANDROID_VPN_PERMISSION_NOT_GRANTED
+        }
+    }
+
+    fun requestVpnStart(action: PendingVpnPermissionAction, mode: AndroidConnectionMode) {
+        if (pendingVpnAction != null) return
+        try {
+            val permission = prepareUnifiedVpnPermission(context, mode)
+            if (permission == null) {
+                applyVpnPermissionAction(action)
+            } else {
+                val policy = androidVpnPolicyBlock(context)
+                if (policy != null) {
+                    vpnPermissionError = policy
+                } else {
+                    pendingVpnAction = action
+                    vpnRequestLauncher.launch(permission)
+                }
+            }
+        } catch (_: RuntimeException) {
+            pendingVpnAction = null
+            vpnPermissionError = androidVpnPolicyBlock(context) ?: ANDROID_VPN_PERMISSION_UNAVAILABLE
+        }
+    }
+
+    vpnPermissionError?.let { message ->
+        AlertDialog(
+            onDismissRequest = { vpnPermissionError = null },
+            title = { Text("Android VPN permission") },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = {
+                    vpnPermissionError = null
+                    runCatching { context.startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }
+                        .onFailure { showLocalizedToast(ANDROID_VPN_PERMISSION_UNAVAILABLE) }
+                }) { Text("Android VPN settings") }
+            },
+            dismissButton = { TextButton(onClick = { vpnPermissionError = null }) { Text("Close") } }
+        )
     }
 
     fun connectAfterProfileImport() {
         if (homeState.isVpnConnected) {
             viewModel.restartVpnIfRunning()
-            return
-        }
-        val prepIntent = if (connectionMode == AndroidConnectionMode.Tun) {
-            prepareUnifiedVpnPermission(context)
         } else {
-            null
-        }
-        if (prepIntent != null) {
-            pendingVpnAction.value = PendingVpnPermissionAction.Toggle
-            vpnRequestLauncher.launch(prepIntent)
-        } else {
-            viewModel.ToggleVpn()
+            requestVpnStart(PendingVpnPermissionAction.Connect, connectionMode)
         }
     }
 
@@ -443,16 +485,13 @@ fun AndroidMainScreen(
         currentScreen = currentScreen,
         onNavigate = navigate,
         onToggleClick = {
-            val prepIntent = if (connectionMode == AndroidConnectionMode.Tun) {
-                prepareUnifiedVpnPermission(context)
-            } else {
-                null
-            }
-            if (prepIntent != null) {
-                pendingVpnAction.value = PendingVpnPermissionAction.Toggle
-                vpnRequestLauncher.launch(prepIntent)
-            } else {
-                viewModel.ToggleVpn()
+            when (vpnManager.status.value) {
+                VpnStatus.Disconnected, is VpnStatus.Error -> {
+                    if (homeState.isVpnLoading) viewModel.ToggleVpn()
+                    else requestVpnStart(PendingVpnPermissionAction.Connect, connectionMode)
+                }
+                VpnStatus.Connected, VpnStatus.Connecting, VpnStatus.Reconnecting -> viewModel.ToggleVpn()
+                VpnStatus.Stopping -> Unit
             }
         },
         onImportFileRequested = {
@@ -685,21 +724,13 @@ fun AndroidMainScreen(
             },
             onAppearanceSettingsChanged = onAppearanceSettingsChanged,
             onModeSelected = { mode ->
-                if (mode != connectionMode && homeState.isVpnConnected) {
-                    val prepIntent = if (mode == AndroidConnectionMode.Tun) {
-                        prepareUnifiedVpnPermission(context)
-                    } else {
-                        null
-                    }
-                    if (prepIntent != null) {
-                        pendingVpnAction.value = PendingVpnPermissionAction.RestartWithMode(mode)
-                        vpnRequestLauncher.launch(prepIntent)
+                if (mode != connectionMode) {
+                    if (mode == AndroidConnectionMode.Tun && homeState.isVpnConnected) {
+                        requestVpnStart(PendingVpnPermissionAction.SwitchToTun, mode)
                     } else {
                         vpnManager.selectConnectionMode(mode)
-                        viewModel.restartVpnIfRunning()
+                        if (homeState.isVpnConnected) viewModel.restartVpnIfRunning()
                     }
-                } else if (mode != connectionMode) {
-                    vpnManager.selectConnectionMode(mode)
                 }
             },
             onAdBlockingChanged = vpnManager::setAdBlockingEnabled,
@@ -732,7 +763,4 @@ fun AndroidMainScreen(
     }
 }
 
-private sealed class PendingVpnPermissionAction {
-    object Toggle : PendingVpnPermissionAction()
-    data class RestartWithMode(val mode: AndroidConnectionMode) : PendingVpnPermissionAction()
-}
+private enum class PendingVpnPermissionAction { Connect, SwitchToTun }

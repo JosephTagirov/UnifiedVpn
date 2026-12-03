@@ -160,7 +160,8 @@ class AndroidVpnManager(private val context: Context) : VpnManager {
     override fun needsPermission(): Boolean = needsPermission(_connectionMode.value)
 
     fun needsPermission(mode: AndroidConnectionMode): Boolean {
-        return mode == AndroidConnectionMode.Tun && prepareUnifiedVpnPermission(context) != null
+        return runCatching { prepareUnifiedVpnPermission(context, mode) }
+            .fold(onSuccess = { it != null }, onFailure = { true })
     }
 
     fun selectConnectionMode(mode: AndroidConnectionMode) {
