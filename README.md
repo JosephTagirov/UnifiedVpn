@@ -1,148 +1,69 @@
-<p align="center">
-  <img src="docs/assets/hero.svg" alt="UnifiedVPN — ваши подключения, одно приложение. Android и Windows; olcRTC, VLESS, AmneziaWG и OpenFlux." width="100%">
-</p>
-
 <h1 align="center">UnifiedVPN</h1>
 
 <p align="center">
-  VPN-клиент для <strong>Android и Windows</strong>.<br>
-  Добавьте подписку или готовый профиль — и управляйте подключениями в одном месте.
+  VPN-клиент для Android и Windows с импортом подписки и раздельным туннелированием.<br>
+  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/latest"><strong>Стабильный выпуск 0.2.16 · Stable</strong></a> · Сборка 2026122102
 </p>
 
 <p align="center">
-  <a href="#download"><strong>Скачать</strong></a> ·
-  <a href="#start">Быстрый старт</a> ·
-  <a href="#features">Возможности</a> ·
-  <a href="#docs">Документация</a> ·
-  <a href="#english">English</a>
+  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/UnifiedVPN-0.2.16-build.2026122102-android-universal.apk"><img src="docs/assets/download-android.svg" alt="Скачать Universal APK для Android 6 и новее" width="288"></a>
+  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/UnifiedVPN-0.2.16-build.2026122102-windows-amd64-installer.exe"><img src="docs/assets/download-windows.svg" alt="Скачать установщик EXE для Windows x64" width="288"></a>
 </p>
 
-<p align="center">
-  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/tag/v0.1.18">Android и Windows 0.1.18 · build 2026113002</a> &nbsp; / &nbsp;
-  Alpha &nbsp; / &nbsp;
-  <a href="LICENSE">MIT License</a>
-</p>
+| Устройство | Скачать | Когда выбрать |
+| --- | --- | --- |
+| Android 6+ | [**ARM64 APK** · 69 МиБ](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/UnifiedVPN-0.2.16-build.2026122102-android-arm64-v8a.apk) | Для телефонов с архитектурой arm64-v8a |
+| Android 6+ | [**Universal APK** · 203 МиБ](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/UnifiedVPN-0.2.16-build.2026122102-android-universal.apk) | Если архитектура неизвестна. Поддерживает arm64-v8a, armeabi-v7a и x86_64 |
+| Windows x64 | [**Установщик EXE** · 189 МиБ](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/UnifiedVPN-0.2.16-build.2026122102-windows-amd64-installer.exe) | Для установки или обновления на компьютере |
+| Windows x64 | [**Portable ZIP** · 187 МиБ](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/UnifiedVPN-0.2.16-build.2026122102-windows-amd64-portable.zip) | Для запуска без установки. Распакуйте архив и откройте `UnifiedVPN.exe` |
 
----
+[Что нового](https://github.com/JosephTagirov/UnifiedVpn/releases/tag/v0.2.16) · [Сверить SHA-256](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/SHA256SUMS.txt) · [Поддержка в Telegram](https://t.me/meesharr) · [English](#english)
 
-<a id="download"></a>
+Установщик Windows без подписи Authenticode. Перед запуском можно сверить контрольную сумму файла.
 
-## Скачать приложение
+## Первое подключение
 
-<p align="center">
-  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.18/UnifiedVPN-0.1.18-build.2026113002-android-universal.apk"><img src="docs/assets/download-android.svg" alt="Скачать UnifiedVPN для Android — APK, Android 6 и новее" width="300" height="84"></a>
-  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.18/UnifiedVPN-0.1.18-build.2026113002-windows-amd64-installer.exe"><img src="docs/assets/download-windows.svg" alt="Скачать UnifiedVPN для Windows — установщик EXE, x64" width="300" height="84"></a>
-</p>
+1. **Установите приложение.** Если у вас есть персональное приглашение, после установки вернитесь на его страницу.
+2. **Добавьте доступ.** Нажмите кнопку импорта в приглашении и подтвердите добавление профилей. Ссылку на подписку можно вставить вручную в приложении.
+3. **Подключитесь.** На Android выберите «Обычный VPN», на Windows выберите профиль. Нажмите «Подключить» и подтвердите системный запрос, если он появится.
 
-| Android 6+ | Windows x64 |
-| :--- | :--- |
-| [**Скачать APK**](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.18/UnifiedVPN-0.1.18-build.2026113002-android-universal.apk) | [**Скачать установщик EXE**](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.18/UnifiedVPN-0.1.18-build.2026113002-windows-amd64-installer.exe) |
-| Откройте APK на телефоне. При обновлении устанавливайте поверх прежней версии, без удаления приложения. | Запустите установщик для обновления установленной копии с сохранением настроек. Открытая переносная копия в другой папке не мешает обновлению. [Portable ZIP](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.18/UnifiedVPN-0.1.18-build.2026113002-windows-amd64-portable-manual.zip) можно распаковать в отдельную папку. |
+Для подключения нужна действующая подписка или конфигурация сервера. Не публикуйте персональные ссылки, QR-коды и ключи в Issues.
 
-<p align="center">
-  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/tag/v0.1.18">Что нового</a> ·
-  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases">Все версии</a> ·
-  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.18/SHA256SUMS.txt">SHA-256</a>
-</p>
+## На Android
 
-> **Альфа-версия.** Скорость и доступность зависят от сети. Проверка Яндекса в OpenFlux пока нестабильна.
+- **Обычный VPN** подбирает подключение автоматически. Можно выбрать протокол вручную. Доступны VLESS, Hysteria 2 и совместимые профили AmneziaWG, если они есть в подписке.
+- **Обход белых списков** («Обход БС») использует отдельный набор профилей. При наличии подходящего профиля приоритет у МТС Линк. Выбор в одном режиме сохраняется независимо от другого.
+- **Шторка** показывает активный режим. Через плитку быстрого доступа можно сменить режим, не открывая список конфигураций.
+- **Раздельное туннелирование** позволяет включить VPN для всех приложений, выбрать отдельные приложения или указать исключения. Списки настраиваются отдельно для двух режимов.
+- На главном экране видны время подключения и расход трафика за сеанс и за месяц.
 
-Для профиля VK Calls на iPhone откройте ссылку из кабинета в Ghostlane. [Ghostlane в App Store](https://apps.apple.com/ru/app/ghostlane/id6795355210)
+## На Windows
 
-<a id="features"></a>
+- Выберите «Авто», TUN, системный прокси или локальный SOCKS5. В режиме SOCKS5 укажите прокси в программе, которая должна его использовать.
+- Поддерживаются VLESS, VMess, Hysteria 2 и совместимые конфигурации AmneziaWG. Для olcRTC и OpenFlux используйте режим прокси.
+- На главном экране видно время текущего подключения. Сборка проверена на Windows 11 x64.
 
-## Одно место для ваших подключений
+## DNS и обновления
 
-| Профили и подписки | Управление соединением |
-| :--- | :--- |
-| **Четыре типа профилей.** olcRTC, VLESS, AmneziaWG и экспериментальный OpenFlux в одном списке. | **Подключение одним нажатием.** Выбор профиля, текущий статус и проверка доступности. |
-| **Удобный импорт.** Ссылка подписки, URI, буфер обмена или файл конфигурации. | **Настройки под задачу.** VPN/TUN и прокси; доступность режимов зависит от платформы и движка. |
-| **Обмен профилями.** Экспорт и защищённые паролем пакеты для друзей с отдельным AmneziaWG-профилем. | **Диагностика рядом.** Просмотр и экспорт журналов, обновление подписок из приложения. |
+**Защищённый DNS.** В версии 0.2.16 по умолчанию выбран режим «Авто» с резервным сервером. В настройках подключения можно выбрать Cloudflare, Google, Quad9 или прежние правила профиля. Изменения вступят в силу при следующем подключении. Для прямых исключений и программ со своим DNS могут действовать отдельные правила. Вне VPN сохраняются системные настройки DNS.
 
-<a id="start"></a>
+**Обновление приложения.** По умолчанию при запуске клиент проверяет канал Stable, если с прошлой проверки прошли сутки. Для проверки сразу откройте «Настройки» → «Обновление приложения». Клиент сравнивает версии на сайте и GitHub и предлагает совместимый файл. Установку нужно подтвердить.
 
-## От установки до подключения — три шага
+- На Android клиент выбирает ARM64 для основной архитектуры arm64-v8a, иначе Universal. Устанавливайте APK поверх текущей версии.
+- На Windows клиент предлагает EXE. Чтобы сохранить переносную версию, скачайте ZIP вручную.
 
-1. **Установите приложение.** Выберите Android или Windows в блоке скачивания.
-2. **Добавьте профиль.** Нажмите **«+»**, вставьте ссылку подписки или импортируйте готовую конфигурацию.
-3. **Подключитесь.** Выберите профиль и нажмите **«Подключиться»**. Для загрузки изменений с сервера нажмите **«Обновить подписку»** на главном экране.
+**Обновление профилей** выполняется отдельно. Чтобы получить изменения подписки, обновите её в приложении. Переустанавливать клиент не требуется.
 
-Приложение работает с вашими профилями и подписками. Для подключения нужна готовая конфигурация от администратора или вашего сервера.
+## English
 
-### В выпуске 0.1.18
+[Android ARM64](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/UnifiedVPN-0.2.16-build.2026122102-android-arm64-v8a.apk) · [Android Universal](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/UnifiedVPN-0.2.16-build.2026122102-android-universal.apk) · [Windows setup](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/UnifiedVPN-0.2.16-build.2026122102-windows-amd64-installer.exe) · [Windows portable](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/UnifiedVPN-0.2.16-build.2026122102-windows-amd64-portable.zip)
 
-- На Android разрешены скриншоты и уменьшены отступы на экране раздельного туннелирования.
-- При сбое загрузки подписки через активный VPN Android и Windows повторяют запрос через тот же туннель.
+Install UnifiedVPN, import your subscription or server profile, then connect. Choose Universal if you are unsure which Android APK to use. Windows users who prefer portable updates should download the ZIP manually. The Windows installer has no Authenticode signature.
 
-- Android позволяет показывать и выбирать системные приложения в списках раздельного туннелирования.
-- Windows может использовать **TUN (VPN)** с основным и резервным входом в профилях VLESS и AmneziaWG. Режим выбирается в разделе **Настройки → Подключение**.
-- Обновление подписки сохраняет порядок профилей и текущий выбор, пока выбранный профиль есть в подписке. Android проверяет срок обновления в фоне.
-- Режим **«Авто по скорости»** сравнивает загрузку через профили. Он доступен на Android и в прокси-режимах Windows.
-- Если фильтр рекламы не запустился, приложение пытается установить VPN на том же профиле и показывает предупреждение о недоступной блокировке. [Блокировка рекламы](docs/AD_BLOCKING.md)
-- Яндекс Интернетометр и его серверы измерения используют прямой маршрут. Запросы Speedtest направляются через VPN.
+## Исходный код и документация
 
-### Из предыдущего выпуска 0.1.4
+Ветка `main` и архивы GitHub **Source code** содержат базовые исходники. В них нет всех изменений сборки 2026122102. Для установки используйте файлы из таблицы.
 
-Добавлен **Салют Jazz (DataChannel)** для Android и Windows: подключение, HTTPS-проверка пинга и реконнект. Реализована поддержка **МТС Линк (VP9)**, но она требует настроенной постоянной встречи; успешное подключение пока не подтверждено.
+[Сборка и справочник](docs/REFERENCE.md) · [Движки и протоколы](docs/ENGINES.md) · [Блокировка рекламы](docs/AD_BLOCKING.md) · [Сообщить об ошибке](https://github.com/JosephTagirov/UnifiedVpn/issues)
 
-В некоторых сетях **VK Calls** использует вспомогательный OpenFlux-канал сигналинга. Работа в белых списках МегаФона, на физических Android 17 / One UI 9, Galaxy Fold и iPhone текущими проверками не подтверждена. Результаты и границы проверок перечислены в [описании релиза](https://github.com/JosephTagirov/UnifiedVpn/releases/tag/v0.1.4).
-
-<details>
-<summary><strong>Посмотреть скриншоты раннего интерфейса</strong></summary>
-
-Снимки демонстрируют управление профилями и настройки ранней версии. Оформление актуальной версии отличается.
-
-<p align="center">
-  <img src="docs/screenshots/unified-vpn-home.png" alt="Ранняя версия: главный экран с демонстрационными профилями" width="240">
-  <img src="docs/screenshots/unified-vpn-settings.png" alt="Ранняя версия: настройки приложения" width="240">
-  <img src="docs/screenshots/unified-vpn-sharing.png" alt="Ранняя версия: подписки и обмен конфигурациями" width="240">
-</p>
-
-</details>
-
-<a id="docs"></a>
-
-## Документация и участие
-
-| Что нужно | Куда перейти |
-| :--- | :--- |
-| Разобраться в движках и форматах | [Движки и протоколы](docs/ENGINES.md) |
-| Собрать приложение из исходников | [Требования, команды и результаты сборки](docs/REFERENCE.md#requirements) · [на русском](docs/REFERENCE.md#требования) |
-| Настроить защищённый обмен профилями | [Пакеты для друзей](docs/REFERENCE.md#безопасные-пакеты-для-друзей) |
-| Посмотреть историю изменений | [Релизы на GitHub](https://github.com/JosephTagirov/UnifiedVpn/releases) · [CHANGELOG](CHANGELOG.md) |
-| Сообщить об ошибке или предложить улучшение | [Issues](https://github.com/JosephTagirov/UnifiedVpn/issues) |
-
-При описании ошибки укажите версию и сборку, платформу, тип профиля и шаги воспроизведения. Перед отправкой журнала удалите ключи, пароли и приватные ссылки.
-
-<a id="english"></a>
-
-<details>
-<summary><strong>English — overview, downloads and getting started</strong></summary>
-
-### Your connections. One application.
-
-**UnifiedVPN** is an Android-first VPN client with **olcRTC, VLESS, AmneziaWG and experimental OpenFlux** profiles. Import a subscription or a configuration and manage your connections from one interface.
-
-**Current release** · [Android and Windows 0.1.18 · build 2026113002](https://github.com/JosephTagirov/UnifiedVpn/releases/tag/v0.1.18)
-
-- Install the APK over the existing app on Android 6 or later. [Android APK](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.18/UnifiedVPN-0.1.18-build.2026113002-android-universal.apk)
-- The x64 installer upgrades the installed copy and preserves settings. A running portable copy in another folder does not block setup. [Windows installer](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.18/UnifiedVPN-0.1.18-build.2026113002-windows-amd64-installer.exe) · [Portable ZIP](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.18/UnifiedVPN-0.1.18-build.2026113002-windows-amd64-portable-manual.zip)
-- [SHA-256 checksums](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.1.18/SHA256SUMS.txt)
-
-To get started, install the app, use **+** to import your subscription or profile, select a profile and connect. A configuration from your administrator or your own server is required.
-
-Android includes a system-apps view in split tunneling. Windows TUN supports VLESS and AmneziaWG profiles with multiple entry addresses.
-
-Subscription refresh preserves the order and selection of profiles that are still in the feed. Android checks for scheduled updates in the background. The optional speed-based mode compares download throughput on Android and in Windows proxy modes. If the ad filter cannot start, the client tries the same VPN profile and shows a warning. [Release notes](https://github.com/JosephTagirov/UnifiedVpn/releases/tag/v0.1.18)
-
-On iPhone, open the VK Calls profile from the account portal in Ghostlane. [Ghostlane on the App Store](https://apps.apple.com/ru/app/ghostlane/id6795355210)
-
-[Technical reference](docs/REFERENCE.md#english) · [Engines](docs/ENGINES.md) · [Issues](https://github.com/JosephTagirov/UnifiedVpn/issues)
-
-</details>
-
----
-
-Основан на [**olcbox**](https://github.com/alananisimov/olcbox) Алана Анисимова. Спасибо автору оригинального приложения и разработчикам используемых движков. Лицензия — [MIT](LICENSE).
-
-Проект предназначен для разработки, тестирования и исследований. Автор не гарантирует доступность подключения или совместимость с сервисами. Используйте программу в соответствии с применимым законодательством; она не предназначена для нарушения ограничений доступа. [Полное уведомление](docs/REFERENCE.md#юридическое-уведомление).
+Проект основан на [olcbox](https://github.com/alananisimov/olcbox) Алана Анисимова. [Лицензия MIT](LICENSE) · [Правовая информация](docs/REFERENCE.md#юридическое-уведомление)
