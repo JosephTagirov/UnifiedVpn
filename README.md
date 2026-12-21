@@ -1,25 +1,37 @@
-<h1 align="center">UnifiedVPN</h1>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
+  <img src="docs/assets/hero.svg" width="100%" alt="UnifiedVPN для Android и Windows">
+</picture>
 
 <p align="center">
-  VPN-клиент для Android и Windows с импортом подписки и раздельным туннелированием.<br>
-  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/latest"><strong>Стабильный выпуск 0.2.16 · Stable</strong></a> · Сборка 2026122102
+  <strong>Подключение по подписке, раздельное туннелирование и защищённый DNS</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/UnifiedVPN-0.2.16-build.2026122102-android-universal.apk"><img src="docs/assets/download-android.svg" alt="Скачать Universal APK для Android 6 и новее" width="288"></a>
-  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/UnifiedVPN-0.2.16-build.2026122102-windows-amd64-installer.exe"><img src="docs/assets/download-windows.svg" alt="Скачать установщик EXE для Windows x64" width="288"></a>
+  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/UnifiedVPN-0.2.16-build.2026122102-android-universal.apk"><img src="docs/assets/download-android.svg" width="324" alt="Скачать для Android 6+ · Universal APK"></a>
+  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/UnifiedVPN-0.2.16-build.2026122102-windows-amd64-installer.exe"><img src="docs/assets/download-windows.svg" width="324" alt="Скачать для Windows x64 · установщик EXE"></a>
 </p>
 
-| Устройство | Скачать | Когда выбрать |
-| --- | --- | --- |
-| Android 6+ | [**ARM64 APK** · 69 МиБ](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/UnifiedVPN-0.2.16-build.2026122102-android-arm64-v8a.apk) | Для телефонов с архитектурой arm64-v8a |
-| Android 6+ | [**Universal APK** · 203 МиБ](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/UnifiedVPN-0.2.16-build.2026122102-android-universal.apk) | Если архитектура неизвестна. Поддерживает arm64-v8a, armeabi-v7a и x86_64 |
-| Windows x64 | [**Установщик EXE** · 189 МиБ](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/UnifiedVPN-0.2.16-build.2026122102-windows-amd64-installer.exe) | Для установки или обновления на компьютере |
-| Windows x64 | [**Portable ZIP** · 187 МиБ](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/UnifiedVPN-0.2.16-build.2026122102-windows-amd64-portable.zip) | Для запуска без установки. Распакуйте архив и откройте `UnifiedVPN.exe` |
+<p align="center">
+  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/UnifiedVPN-0.2.16-build.2026122102-android-arm64-v8a.apk"><strong>Android ARM64 · 69 МиБ</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/UnifiedVPN-0.2.16-build.2026122102-windows-amd64-portable.zip"><strong>Windows Portable · 187 МиБ</strong></a>
+</p>
 
-[Что нового](https://github.com/JosephTagirov/UnifiedVpn/releases/tag/v0.2.16) · [Сверить SHA-256](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/SHA256SUMS.txt) · [Поддержка в Telegram](https://t.me/meesharr) · [English](#english)
+<p align="center">
+  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/latest">Stable 0.2.16</a> · Сборка 2026122102 ·
+  <a href="https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/SHA256SUMS.txt">SHA-256</a> ·
+  <a href="https://t.me/meesharr">Поддержка</a> ·
+  <a href="#english">English</a>
+</p>
 
-Установщик Windows без подписи Authenticode. Перед запуском можно сверить контрольную сумму файла.
+<details>
+<summary><strong>Какой файл выбрать?</strong></summary>
+
+**Android 6 и новее.** Для современных телефонов с архитектурой arm64-v8a подойдёт [ARM64 APK](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/UnifiedVPN-0.2.16-build.2026122102-android-arm64-v8a.apk). Если архитектура неизвестна, скачайте [Universal APK · 203 МиБ](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/UnifiedVPN-0.2.16-build.2026122102-android-universal.apk). Он поддерживает arm64-v8a, armeabi-v7a и x86_64.
+
+**Windows x64.** Для установки и обновления используйте [установщик EXE · 189 МиБ](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/UnifiedVPN-0.2.16-build.2026122102-windows-amd64-installer.exe). Для запуска без установки распакуйте [Portable ZIP](https://github.com/JosephTagirov/UnifiedVpn/releases/download/v0.2.16/UnifiedVPN-0.2.16-build.2026122102-windows-amd64-portable.zip) и откройте `UnifiedVPN.exe`. Установщик без подписи Authenticode. Перед запуском сверьте контрольную сумму файла.
+
+</details>
 
 ## Первое подключение
 
@@ -29,7 +41,9 @@
 
 Для подключения нужна действующая подписка или конфигурация сервера. Не публикуйте персональные ссылки, QR-коды и ключи в Issues.
 
-## На Android
+## Возможности приложения
+
+### Android
 
 - **Обычный VPN** подбирает подключение автоматически. Можно выбрать протокол вручную. Доступны VLESS, Hysteria 2 и совместимые профили AmneziaWG, если они есть в подписке.
 - **Обход белых списков** («Обход БС») использует отдельный набор профилей. При наличии подходящего профиля приоритет у МТС Линк. Выбор в одном режиме сохраняется независимо от другого.
@@ -37,13 +51,13 @@
 - **Раздельное туннелирование** позволяет включить VPN для всех приложений, выбрать отдельные приложения или указать исключения. Списки настраиваются отдельно для двух режимов.
 - На главном экране видны время подключения и расход трафика за сеанс и за месяц.
 
-## На Windows
+### Windows
 
 - Выберите «Авто», TUN, системный прокси или локальный SOCKS5. В режиме SOCKS5 укажите прокси в программе, которая должна его использовать.
 - Поддерживаются VLESS, VMess, Hysteria 2 и совместимые конфигурации AmneziaWG. Для olcRTC и OpenFlux используйте режим прокси.
 - На главном экране видно время текущего подключения. Сборка проверена на Windows 11 x64.
 
-## DNS и обновления
+### DNS и обновления
 
 **Защищённый DNS.** В версии 0.2.16 по умолчанию выбран режим «Авто» с резервным сервером. В настройках подключения можно выбрать Cloudflare, Google, Quad9 или прежние правила профиля. Изменения вступят в силу при следующем подключении. Для прямых исключений и программ со своим DNS могут действовать отдельные правила. Вне VPN сохраняются системные настройки DNS.
 
@@ -60,9 +74,9 @@
 
 Install UnifiedVPN, import your subscription or server profile, then connect. Choose Universal if you are unsure which Android APK to use. Windows users who prefer portable updates should download the ZIP manually. The Windows installer has no Authenticode signature.
 
-## Исходный код и документация
+## Документация и исходный код
 
-Ветка `main` и архивы GitHub **Source code** содержат базовые исходники. В них нет всех изменений сборки 2026122102. Для установки используйте файлы из таблицы.
+Ветка `main` и архивы GitHub **Source code** содержат базовые исходники. В них нет всех изменений сборки 2026122102. Для установки используйте файлы по ссылкам вверху страницы.
 
 [Сборка и справочник](docs/REFERENCE.md) · [Движки и протоколы](docs/ENGINES.md) · [Блокировка рекламы](docs/AD_BLOCKING.md) · [Сообщить об ошибке](https://github.com/JosephTagirov/UnifiedVpn/issues)
 

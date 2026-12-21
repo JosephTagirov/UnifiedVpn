@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="244" viewBox="0 0 960 244" role="img" aria-labelledby="name">
+<title id="name">UnifiedVPN для Android и Windows</title>
+<defs>
+ <clipPath id="frame"><rect x="1" y="1" width="958" height="242" rx="26"/></clipPath>
+ <radialGradient id="glow"><stop stop-color="#3466df" stop-opacity=".24"/><stop offset="1" stop-color="#3466df" stop-opacity="0"/></radialGradient>
+ <linearGradient id="wave"><stop stop-color="#92b4ff" stop-opacity="0"/><stop offset=".48" stop-color="#92b4ff" stop-opacity=".52"/><stop offset="1" stop-color="#59dfbd" stop-opacity=".44"/></linearGradient>
+</defs>
+<g clip-path="url(#frame)">
+ <rect width="960" height="244" fill="#0b1220"/>
+ <circle cx="765" cy="122" r="290" fill="url(#glow)"/>
+ <g stroke="url(#wave)" fill="none" stroke-width="1.5">
+  <path d="M398 213 C558 221 620 -30 765 122 S948 176 1030 -45"/>
+  <path d="M398 219 C558 210 620 -16 765 122 S948 158 1030 -36"/>
+  <path d="M398 225 C558 199 620 -2 765 122 S948 140 1030 -27"/>
+  <path d="M398 231 C558 188 620 12 765 122 S948 122 1030 -18"/>
+  <path d="M398 237 C558 177 620 26 765 122 S948 104 1030 -9"/>
+  <path d="M398 243 C558 166 620 40 765 122 S948 86 1030 0"/>
+  <path d="M398 249 C558 155 620 54 765 122 S948 68 1030 9"/>
+  <path d="M398 255 C558 144 620 68 765 122 S948 50 1030 18"/>
+  <path d="M398 261 C558 133 620 82 765 122 S948 32 1030 27"/>
+  <path d="M398 267 C558 122 620 96 765 122 S948 14 1030 36"/>
+  <path d="M398 273 C558 111 620 110 765 122 S948 -4 1030 45"/>
+  <path d="M398 279 C558 100 620 124 765 122 S948 -22 1030 54"/>
+  <path d="M398 285 C558 89 620 138 765 122 S948 -40 1030 63"/>
+ </g>
+ <g transform="translate(765 122)">
+  <circle r="150" fill="none" stroke="#92b4ff" stroke-opacity=".16"/>
+  <circle r="111" fill="#141f32" stroke="#2a3b56" stroke-width="2"/>
+  <circle r="90" fill="none" stroke="#59dfbd" stroke-opacity=".36" stroke-width="1.5"/>
+  <circle r="78" fill="#59dfbd" opacity=".085"/>
+  <circle r="66" fill="#3466df"/>
+  <path d="M0 -25V1M-15 -16a23 23 0 1 0 30 0" fill="none" stroke="white" stroke-width="5.6" stroke-linecap="round"/>
+  <circle cx="72" cy="-54" r="6" fill="#59dfbd" stroke="#141f32" stroke-width="2"/>
+ </g>
+ <g transform="translate(48 64)">
+  <rect width="72" height="72" rx="18" fill="#3466df"/>
+  <path d="M36 12 56 20V35Q56 52 36 60Q16 52 16 35V20Z M26 35L33 42 46 28" stroke="white" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+ </g>
+ <g font-family="Segoe UI, Arial, sans-serif">
+  <text x="140" y="122" font-size="66" letter-spacing="-2.6" font-weight="700" fill="#f1f5fc">UnifiedVPN</text>
+  <text x="49" y="180" font-size="30" fill="#a5b5ce" font-weight="500">Android и Windows</text>
+ </g>
+</g>
+<rect x="1" y="1" width="958" height="242" rx="26" fill="none" stroke="#2a3b56" stroke-width="2"/>
+</svg>
